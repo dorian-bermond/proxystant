@@ -93,10 +93,15 @@ jobs:
       # 1.2.0-beta (proguard-android-optimize.txt) until a stable ships it.
       - name: Patch flutter_inappwebview_android for AGP 9
         run: |
-          f="$(find "${PUB_CACHE:-$HOME/.pub-cache}/hosted/pub.dev" -path '*flutter_inappwebview_android-*/android/build.gradle' | head -n 1)"
-          test -n "$f"
-          sed -i "s/getDefaultProguardFile('proguard-android.txt')/getDefaultProguardFile('proguard-android-optimize.txt')/" "$f"
-          ! grep -q "proguard-android.txt'" "$f"
+          shopt -s nullglob
+          # A glob, not find -path: its * would also match example/android/.
+          files=("${PUB_CACHE:-$HOME/.pub-cache}"/hosted/pub.dev/flutter_inappwebview_android-*/android/build.gradle)
+          if [ ${#files[@]} -eq 0 ]; then echo "::error::flutter_inappwebview_android not found in the pub cache"; exit 1; fi
+          for f in "${files[@]}"; do
+            echo "Patching $f"
+            sed -i "s/getDefaultProguardFile('proguard-android.txt')/getDefaultProguardFile('proguard-android-optimize.txt')/" "$f"
+            if grep -n "proguard-android.txt'" "$f"; then echo "::error::patch did not apply to $f"; exit 1; fi
+          done
 
       - run: dart run build_runner build --delete-conflicting-outputs
 

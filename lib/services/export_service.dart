@@ -6,7 +6,9 @@ import 'package:drift/drift.dart';
 import 'package:path/path.dart' as p;
 
 import '../core/artwork_file.dart';
+import '../core/print_data_post_processing.dart';
 import '../data/db/app_database.dart' as db;
+import '../data/db/daos.dart';
 
 enum ExportMode { folder, zip }
 
@@ -102,7 +104,8 @@ class ExportOutcome {
 
 class ExportService {
   final db.AppDatabase database;
-  ExportService(this.database);
+  final GlobalSettingsDao settingsDao;
+  ExportService(this.database, {required this.settingsDao});
 
   String _sanitize(String input) => sanitizeFileNamePart(input);
 
@@ -180,6 +183,7 @@ class ExportService {
     required db.UsedPrintData? used,
     required String exportedFileName,
     required String? frame,
+    required PrintDataPostProcessing postProcessing,
   }) {
     final entry = <String, dynamic>{
       'object': 'card',
@@ -236,7 +240,10 @@ class ExportService {
     final keywords = _parseJsonList(used?.keywords);
     entry['keywords'] = keywords ?? <dynamic>[];
 
-    return entry;
+    // The stored print data stays as fetched; the post-processing rules from
+    // Settings are applied on the way out, so changing one re-styles the
+    // next export without a re-download.
+    return postProcessing.apply(entry, lang: used?.lang ?? '');
   }
 
   static Uint8List _encodePrintDataJson(List<Map<String, dynamic>> data) {
@@ -259,6 +266,7 @@ class ExportService {
   }) async {
     final rows = await _loadCheckedCardsWithPreferredArtwork(projectId);
     final projectFrame = await _loadProjectFrame(projectId);
+    final postProcessing = await settingsDao.getPrintDataPostProcessing();
 
     final usedNamesByFolder = <String, Set<String>>{};
     final entries = <ExportEntry>[];
@@ -302,6 +310,7 @@ class ExportService {
           used: used,
           exportedFileName: exportedPath,
           frame: resolvedFrame,
+          postProcessing: postProcessing,
         ),
       ));
     }

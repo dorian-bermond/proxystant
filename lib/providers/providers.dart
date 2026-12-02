@@ -17,6 +17,8 @@ import '../services/scryfall_client.dart';
 import '../services/cloudflare_session.dart';
 import '../services/magicville_parser.dart';
 import '../services/magicville_client.dart';
+import '../services/smfcorp_client.dart';
+import '../services/smfcorp_parser.dart';
 import '../services/image_store.dart';
 import '../services/download_pipeline.dart';
 import '../services/project_duplication_service.dart';
@@ -31,6 +33,7 @@ import '../services/version_selection_service.dart';
 import '../services/update_service.dart';
 import '../services/set_icon_service.dart';
 import '../services/deck_import_service.dart';
+import '../services/local_folder_import_service.dart';
 import '../data/db/daos.dart';
 
 class ThemeModeNotifier extends AsyncNotifier<ThemeMode> {
@@ -136,7 +139,10 @@ int? forcedGridColumns(WidgetRef ref, BuildContext context) {
 }
 
 final exportServiceProvider = Provider<ExportService>((ref) {
-  return ExportService(ref.read(dbProvider));
+  return ExportService(
+    ref.read(dbProvider),
+    settingsDao: ref.read(globalSettingsDaoProvider),
+  );
 });
 
 final exportReadinessServiceProvider = Provider<ExportReadinessService>((ref) {
@@ -182,6 +188,21 @@ final cloudflareSessionProvider = Provider<CloudflareSession>((ref) {
   return session;
 });
 
+/// SMF Corp needs its own hidden WebView: same-origin fetches only work from
+/// a page of the same host.
+final smfCorpSessionProvider = Provider<CloudflareSession>((ref) {
+  final session = CloudflareSession(origin: SmfCorpClient.base);
+  ref.onDispose(session.dispose);
+  return session;
+});
+
+final smfCorpClientProvider = Provider<SmfCorpClient>((ref) {
+  return SmfCorpClient(
+    SmfCorpParser(),
+    session: ref.read(smfCorpSessionProvider),
+  );
+});
+
 final magicVilleClientProvider = Provider<MagicVilleClient>((ref) {
   return MagicVilleClient(
     ref.read(magicVilleParserProvider),
@@ -198,6 +219,7 @@ final downloadPipelineProvider = Provider<DownloadPipeline>((ref) {
     database: ref.read(dbProvider),
     scryfall: ref.read(scryfallClientProvider),
     magicville: ref.read(magicVilleClientProvider),
+    smfcorp: ref.read(smfCorpClientProvider),
     imageStore: ref.read(imageStoreProvider),
     artworkRepo: ref.read(artworkRepoProvider),
     setIconService: ref.read(setIconServiceProvider),
@@ -243,6 +265,16 @@ final versionSelectionServiceProvider = Provider<VersionSelectionService>((ref) 
 final bulkCardActionsServiceProvider = Provider<BulkCardActionsService>((ref) {
   return BulkCardActionsService(
     database: ref.read(dbProvider),
+    versionSelection: ref.read(versionSelectionServiceProvider),
+  );
+});
+
+final localFolderImportServiceProvider =
+    Provider<LocalFolderImportService>((ref) {
+  return LocalFolderImportService(
+    database: ref.read(dbProvider),
+    imageStore: ref.read(imageStoreProvider),
+    artworkRepo: ref.read(artworkRepoProvider),
     versionSelection: ref.read(versionSelectionServiceProvider),
   );
 });

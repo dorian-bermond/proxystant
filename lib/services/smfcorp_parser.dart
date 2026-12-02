@@ -23,6 +23,19 @@ class SmfCorpCardText {
   final String? englishRules;
   final String? englishFlavor;
 
+  /// The page's own path, e.g. `mtg-carte-73766-berceau-de-gaia-judge-gifts.html`.
+  final String? path;
+
+  /// Scryfall-style set code of this printing (`jgp`), read from the
+  /// collector-number line the page keeps in an HTML comment.
+  final String? setCode;
+  final String? collectorNumber;
+  final String? artist;
+
+  /// This printing first, then the card's other editions, each with the path
+  /// of its own page.
+  final List<SmfCorpEdition> editions;
+
   const SmfCorpCardText({
     this.frenchName,
     this.frenchType,
@@ -33,12 +46,40 @@ class SmfCorpCardText {
     this.englishType,
     this.englishRules,
     this.englishFlavor,
+    this.path,
+    this.setCode,
+    this.collectorNumber,
+    this.artist,
+    this.editions = const [],
   });
 
   /// Nothing usable was found — treat the page as a miss rather than writing
   /// empty strings over existing data.
   bool get isEmpty =>
       (frenchPrintedRules ?? frenchOracleRules ?? frenchFlavor) == null;
+}
+
+/// One printing in a card page's editions table.
+class SmfCorpEdition {
+  /// Page path, `mtg-carte-<id>-<slug>.html`; the current printing's row
+  /// links to the set rather than to itself, so the page's own path is used.
+  final String path;
+  final String setName;
+
+  /// As printed on the row, without the leading `#` (`3`, `2022A`).
+  final String? collectorNumber;
+
+  /// `dd/mm/yyyy` as the site writes it.
+  final String? releaseDate;
+  final bool isCurrent;
+
+  const SmfCorpEdition({
+    required this.path,
+    required this.setName,
+    this.collectorNumber,
+    this.releaseDate,
+    this.isCurrent = false,
+  });
 }
 
 /// A card page link found in a search-results fragment.
@@ -79,6 +120,7 @@ class SmfCorpParser {
 
   SmfCorpCardText parseCardPage(String html) {
     final doc = html_parser.parse(html);
+    final path = _ownPath(doc);
     return SmfCorpCardText(
       frenchName: _byId(doc, 'title'),
       frenchType: _byId(doc, 'printedType'),
@@ -89,7 +131,93 @@ class SmfCorpParser {
       englishType: _byId(doc, 'VOType'),
       englishRules: _byId(doc, 'VOText'),
       englishFlavor: _byId(doc, 'VOTA'),
+      path: path,
+      setCode: _collectorLine(html)?.$1,
+      collectorNumber: _collectorLine(html)?.$2,
+      artist: _artist(doc),
+      editions: _editions(doc, path),
     );
+  }
+
+  static final _cardPath = RegExp(
+    r'mtg-carte-\d+-[a-z0-9\-]+\.html',
+    caseSensitive: false,
+  );
+
+  String? _ownPath(Document doc) {
+    final og = doc
+        .querySelector('meta[property="og:url"]')
+        ?.attributes['content'];
+    return og == null ? null : _cardPath.firstMatch(og)?.group(0);
+  }
+
+  /// `<!-- <p>Numéro de collection : <b>jgp 3/3 G98</b></p> … -->` — the
+  /// page has stopped showing this line but still ships it in a comment, and
+  /// it is the only place the set code appears.
+  (String, String)? _collectorLine(String html) {
+    final m = RegExp(
+      r'Num[ée]ro de collection\s*:\s*(?:<b>)?\s*([a-z0-9]+)\s+([^\s/<]+)/',
+      caseSensitive: false,
+    ).firstMatch(html);
+    if (m == null) return null;
+    return (m.group(1)!.toLowerCase(), m.group(2)!);
+  }
+
+  String? _artist(Document doc) {
+    final a = doc.querySelector('a[href*="viewIllustratorCards"]');
+    final name = a?.text.trim();
+    return name == null || name.isEmpty ? null : name;
+  }
+
+  /// Rows of the "Edition" and "Autres éditions" tables: set name, `#number`
+  /// and date in successive cells. The current printing's row links to its
+  /// set page, the others to their own card pages.
+  List<SmfCorpEdition> _editions(Document doc, String? ownPath) {
+    final out = <SmfCorpEdition>[];
+    for (final row in doc.querySelectorAll('table tr')) {
+      final cells = row.querySelectorAll('td');
+      if (cells.length < 3) continue;
+      final cardLink = row.querySelector('a[href*="mtg-carte-"]');
+      final setLink = row.querySelector('a[href*="mtg-edition-"]');
+      if (cardLink == null && setLink == null) continue;
+
+      String? number;
+      String? date;
+      for (final cell in cells) {
+        final text = cell.text.trim();
+        if (text.startsWith('#')) {
+          number = text.substring(1).trim();
+        } else if (RegExp(r'^\d{2}/\d{2}/\d{4}$').hasMatch(text)) {
+          date = text;
+        }
+      }
+      if (number == null && date == null) continue;
+
+      if (cardLink != null) {
+        final href = cardLink.attributes['href'] ?? '';
+        final path = _cardPath.firstMatch(href)?.group(0);
+        if (path == null) continue;
+        out.add(SmfCorpEdition(
+          path: path,
+          setName: cardLink.text.trim(),
+          collectorNumber: number,
+          releaseDate: date,
+        ));
+      } else if (ownPath != null) {
+        final name = row
+            .querySelectorAll('a[href*="mtg-edition-"]')
+            .map((a) => a.text.trim())
+            .firstWhere((t) => t.isNotEmpty, orElse: () => '');
+        out.insert(0, SmfCorpEdition(
+          path: ownPath,
+          setName: name,
+          collectorNumber: number,
+          releaseDate: date,
+          isCurrent: true,
+        ));
+      }
+    }
+    return out;
   }
 
   /// Card links in a search-results fragment, in document order, deduplicated
@@ -154,13 +282,10 @@ class SmfCorpParser {
         .split('\n')
         .map((l) => l.replaceAll(RegExp(r'[\s ]+'), ' ').trim())
         .toList();
-    while (lines.isNotEmpty && lines.first.isEmpty) {
-      lines.removeAt(0);
-    }
-    while (lines.isNotEmpty && lines.last.isEmpty) {
-      lines.removeLast();
-    }
-    return lines.join('\n');
+    // Empty lines are dropped throughout, not just at the ends: a <br>
+    // followed by a literal newline in the markup would otherwise leave a
+    // blank line between a flavor quote and its attribution.
+    return lines.where((l) => l.isNotEmpty).join('\n');
   }
 
   /// The `{X}` token an image stands for, or '' when it is not a symbol.

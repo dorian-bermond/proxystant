@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html><head>
+  <title>Margouillis du Marennois - magic-ville.com</title>
+  <link rel="shortcut icon" type="image/png" href="https://www.magic-ville.com/favicon.png">
+<meta http-equiv="content-type" content="text/html; charset=windows-1252">
+<meta http-equiv="content-language" content="fr">
+<meta name="keywords" lang="fr" content="magic,gathering,assemblee,carte,achat,vente,echange,tournoi">
+<meta name="description" content="Toutes les cartes de Magic : l'assemblee, vente, echange, forums, decks, combos">
+  <link href="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/styles_ssoR.css" rel="stylesheet" type="text/css">
+  
+  
+<!-- Google tag (gtag.js) -->
+<script async="" src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/google-analytics_analytics_ssoR.js"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-FMSVMQXHY3');
+</script>
+<script>
+
+var hoverprefs=1;
+var touchprefs=0;
+var x
+var y
+
+function MAJCoords(evt){
+	x=evt.clientX
+	y=evt.clientY
+	return false;	
+}
+
+
+	function initElement(){
+		document.getElementById("MV_content").onmouseover = TreatOver;
+		document.getElementById("MV_content").onmouseout = TreatOut;
+	}
+
+	function TreatOver(event){
+		event = event || window.event;
+		elem = event.target || event.srcElement;
+		id = elem.id;
+
+		if (hoverprefs && id.substring(0,4)=="c_t_") {CardOver(id.substring(4));}
+	}
+
+	function TreatOut(event){
+		event = event || window.event;
+		elem = event.target || event.srcElement;
+		id = elem.id;
+
+		if (hoverprefs && id.substring(0,4)=="c_t_") {CardOut(id.substring(4));}
+	}
+
+function MM_preloadImages() { //v3.0
+  var d=document; if(d.images){ if(!d.MM_p) d.MM_p=new Array();
+    var i,j=d.MM_p.length,a=MM_preloadImages.arguments; for(i=0; i<a.length; i++)
+    if (a[i].indexOf("#")!=0){ d.MM_p[j]=new Image; d.MM_p[j++].src=a[i];}}
+}
+
+user_id="";
+idcur="accueil";
+idchg="";
+//document.getElementById("mainrub_"+idcur).className = "fakelink";
+
+
+
+
+	function rubdetails(idchg) {
+    	document.getElementById("rub"+idcur).style.display = "none";
+		document.getElementById("rub"+idchg).style.display = "block";
+		if (idchg=="perso" && user_id=="") {document.login_form.pseudo.focus();}
+		if (idchg==idcur) { p=3;}
+		else {idcur=idchg;}
+	}
+
+function ShowSpoiler(ref) {
+    document.getElementById(ref).style.visibility = "visible";
+}
+
+function ShowSpoiler2(ref) {
+    document.getElementById(ref).style.display = "block";
+}
+
+
+function ChangePrefs(pref){
+	OnTheFlyContent("/fr/prefs_light?p="+pref,"prefs_tooltip_content");
+	if (pref=="") {
+ 	if (document.documentElement && document.documentElement.scrollTop) {
+		theTop = document.documentElement.scrollTop
+	}
+	else if (document.body) {
+		theTop = document.body.scrollTop
+	}
+
+	document.getElementById("prefs_tooltip").style.left=(x-250)+"px";
+	document.getElementById("prefs_tooltip").style.top=(theTop+y+10)+"px";
+	document.getElementById("prefs_tooltip").style.visibility="visible";
+	}
+}
+
+function EffPrefs(){document.getElementById("prefs_tooltip").style.visibility="hidden";}
+
+function OnTheFlyContent(src,dst) {
+	var xhr_object = null;
+
+	if(window.XMLHttpRequest) // Firefox
+	   xhr_object = new XMLHttpRequest();
+	else if(window.ActiveXObject) // Internet Explorer
+	   xhr_object = new ActiveXObject('Microsoft.XMLHTTP');
+
+
+	xhr_object.open("POST", src, true);
+
+	xhr_object.onreadystatechange = function() {
+	   if(xhr_object.readyState == 4) document.getElementById(dst).innerHTML=xhr_object.responseText;
+	}
+
+	xhr_object.send(null);
+}
+
+var Mkeystrokes = 0;
+function MKeyUp() {
+    ++Mkeystrokes;
+    setTimeout(MCardSearch, 500);
+}
+
+function MCardSearch(){
+	--Mkeystrokes;
+	csi=document.getElementById("main_card_search_input");
+	Mch=csi.value;
+	if (Mkeystrokes == 0 && (Mch.length>2 || Mch.toLowerCase()=="ow" || Mch.toLowerCase()=="x")) {
+		document.getElementById("main_card_search_results").innerHTML="<div align=center><img src=/fr/graph/divers/loadingGIF.gif></div>";
+		OnTheFlyContent("/fr/upn_search?n="+encodeURI(Mch),"main_card_search_results");
+
+		if (document.documentElement && document.documentElement.scrollTop) {theTop = document.documentElement.scrollTop;}
+		else if (document.body) {theTop = document.body.scrollTop;}
+
+  		var r = csi.getBoundingClientRect();
+
+		document.getElementById("main_card_search_results").style.left=(r.left-20)+"px";
+		document.getElementById("main_card_search_results").style.top=(theTop+r.top+30)+"px";
+		document.getElementById("main_card_search_results").style.visibility="visible";
+	}
+}
+
+function MClose(){
+	document.getElementById("main_card_search_results").style.visibility="hidden";
+	document.getElementById("main_card_search_results").innerHTML="<img src=/fr/graph/divers/loadingGIF.gif>";
+}
+</script>
+</head>
+
+
+<body onmousemove="MAJCoords(event)" onload="initElement();">
+<a name="haut_de_page"></a>
+<div align="center">
+<div style="width:100%;min-width: 750px;max-width: 1280px;" align="center" id="MV_content">
+<table style="width:99%;background:url(/fr/graph/header_bk/2026/43.jpg);" border="0" cellspacing="0" cellpadding="0"><tbody><tr><td>
+<table width="100%" height="150" border="0" cellspacing="0" cellpadding="0" align="center">
+  <tbody><tr> 
+	<td valign="bottom" align="center" rowspan="2">
+		<a href="https://magic-ville.com/fr/MVbanners?year=2026&amp;week=43"><div style="width:100%;height:90px;"></div></a>
+		<a href="https://magic-ville.com/fr/index.php" target="_top"><img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/MVlogo_ssoR.png" border="0"></a>
+	</td>
+	<td width="730" align="right" height="120"><a href="https://magic-ville.com/fr/MVbanners?year=2026&amp;week=43"><div style="width:100%;height:110px;"></div></a></td>
+  </tr>
+  <tr> 
+	<td width="730" align="right" valign="bottom"> 
+<table width="730" border="0" height="30" cellspacing="0" cellpadding="0" align="right">
+  <tbody><tr>
+    <td align="center" width="25%"><a href="https://magic-ville.com/fr/rech_avancee"><img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/rech_avancee_ssoR.png" border="0"></a></td>
+    <td align="center" width="13%"><a href="https://magic-ville.com/fr/rech_art"><img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/artistes_ssoR.png" border="0"></a></td>
+    <td align="center" width="13%"><a href="https://magic-ville.com/fr/rech_set"><img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/editions_ssoR.png" border="0"></a></td>
+    <td align="center" width="13%"><a href="https://magic-ville.com/fr/carte"><img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/carte_hasard_ssoR.png" border="0"></a></td>
+    <td valign="middle" align="center" width="36%">  
+      <table cellspacing="0" cellpadding="0" width="100%" border="0">
+      <form method="post" action="/fr/resultats?zbob=1"></form>
+        <tbody><tr>
+          <td align="center"><input id="main_card_search_input" type="text" name="recherche_titre" style="width:200px;" onkeyup="MKeyUp()" class="search_input" placeholder="Rechercher une carte" autofocus=""></td>
+          <td align="left"><input type="image" src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/go_ssoR.png" border="0"></td>
+        </tr>
+        
+      </tbody></table>
+    </td>
+  </tr>
+</tbody></table></td>
+  </tr>
+</tbody></table></td></tr></tbody></table>
+<div style="background: url(/fr/graph/wm/fond.jpg);margin-bottom:5px;">
+<div style="background:repeat-x top url(/fr/graph/wm/u.png);">
+<div style="background:repeat-x bottom url(/fr/graph/wm/d.png);padding:2px;">
+  <div style="margin:2px;">
+	<table width="98%" border="0" cellspacing="0" cellpadding="0" align="center">
+	  <tbody><tr>
+		<td align="center" width="7%"><div id="mainrub_accueil" style="cursor:pointer;"><a onmouseover="rubdetails('accueil')" class="und" href="https://magic-ville.com/fr/index">Accueil</a></div></td>
+		<td align="center" width="7%"><div id="mainrub_decks" style="cursor:pointer;"><a onmouseover="rubdetails('decks')" class="und" href="https://magic-ville.com/fr/decks">Decks</a></div></td>
+		<td align="center" width="7%"><div id="mainrub_combos" style="cursor:pointer;"><a onmouseover="rubdetails('combos')" class="und" href="https://magic-ville.com/fr/combos">Combos</a></div></td>
+		<td align="center" width="7%"><div id="mainrub_regles" style="cursor:pointer;"><a onmouseover="rubdetails('regles')" class="und" href="https://magic-ville.com/fr/regles">Règles</a></div></td>
+		<td align="center" width="7%"><div id="mainrub_forum" style="cursor:pointer;"><a onmouseover="rubdetails('forum')" class="und" href="https://magic-ville.com/fr/forum/index2.php">Forum</a></div></td>
+		<td align="center" width="9%"><div style="display:inline-block;"><a class="und" href="https://magic-ville.com/fr/mvshop/boutique">MV Shop</a></div></td>
+		<td align="center" width="11%"><div id="mainrub_vente" style="cursor:pointer;"><a onmouseover="rubdetails('vente')" class="und" href="https://magic-ville.com/fr/register/magicville_sale">Achat/Vente</a></div></td>
+		<td align="center" width="12%"><div id="mainrub_comm" style="cursor:pointer;"><a onmouseover="rubdetails('comm')" style="cursor:pointer;" class="und" href="#">Communauté</a></div></td>
+		 
+	<td align="center" width="14%"><a style="cursor:pointer;" href="https://magic-ville.com/fr/inscription.php">Inscrivez-vous</a></td>
+	<td align="center" width="12%"><div id="mainrub_perso" onmouseover="rubdetails('perso')"><a style="cursor:pointer;" href="https://magic-ville.com/fr/connexion.php">connexion</a></div></td>
+	
+	  </tr>
+	</tbody></table></div>
+  <div style="margin:1px;"><img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/sep_ssoR.png" style="display:block;width:98%;height:2px;"></div>
+  <div align="left" style="width:98%;height:24px;padding-top:5px;">
+    <div id="rubaccueil" style="display: none;" class="menu">
+      <a href="https://magic-ville.com/fr/gazette">Archive des News/Articles</a> |
+      <a href="https://magic-ville.com/fr/forum/index.php?themecode=gaz">Forum Gazette</a> |
+      <a href="https://magic-ville.com/fr/artgame">Artgame</a> |
+      <a href="https://magic-ville.com/fr/gazette/show_article?ref=60">MWS</a> |
+      <a href="https://magic-ville.com/fr/wiki">MV wiki</a> |
+      <a href="https://magic-ville.com/fr/divers/contacts">Contact</a> | 
+      <a href="https://magic-ville.com/fr/storyline">Storyline</a> |
+      <a href="https://magic-ville.com/fr/lsv">Anecdotes</a>
+    </div>
+    <div id="rubdecks" style="display:none;">
+      <a href="https://magic-ville.com/fr/decks/resultats">Rechercher un deck</a> | 
+      <a href="https://magic-ville.com/fr/decks/submit">Saisir un deck</a> | 
+      <a href="https://magic-ville.com/fr/decks/decklists">Listes TOP 8</a> | 
+      <a href="https://magic-ville.com/fr/decks/showdeck">Deck au hasard</a> | 
+      <a href="https://magic-ville.com/fr/register/perso.php?rub=decks">Mes decks</a> |
+      <a href="https://magic-ville.com/fr/proxy">Proxies</a>
+    </div>
+    <div id="rubcombos" style="display: block;">
+      <a href="https://magic-ville.com/fr/combos/moteur">Rechercher une combo</a> | 
+      <a href="https://magic-ville.com/fr/combos/submit">Saisir une combo</a> | 
+      <a href="https://magic-ville.com/fr/combos/showcombo">Combo au hasard</a> | 
+      <a href="https://magic-ville.com/fr/register/perso.php?rub=combos">Mes combos</a> | 
+      <a href="https://magic-ville.com/fr/combos/classification">Classification</a>
+    </div>
+    <div id="rubregles" style="display:none;">
+      <a href="https://magic-ville.com/fr/regles/">Recherche</a> |
+      <a href="https://magic-ville.com/fr/regles/reglesoff.php">Règles officielles</a> |
+      <a href="https://magic-ville.com/fr/regles/glossaire.php">Glossaire</a> |
+      <a href="https://magic-ville.com/fr/regles/faq.php">F.A.Q.</a> |
+      <a href="https://magic-ville.com/fr/forum/index.php?themecode=reg">Forum Règles</a>
+    </div>
+    <div id="rubforum" style="display:none;" class="S11">
+	  <a href="https://magic-ville.com/fr/forum/index.php?themecode=gen">Général</a> | 
+	  <a href="https://magic-ville.com/fr/forum/index.php?themecode=oik">OIK</a> | 
+	  <a href="https://magic-ville.com/fr/forum/index.php?themecode=ech">Échanges</a> | 
+	  <a href="https://magic-ville.com/fr/forum/index.php?themecode=reg">Règles</a> | 
+	  <a href="https://magic-ville.com/fr/forum/index.php?themecode=tou">Tournois</a> | 
+	  <a href="https://magic-ville.com/fr/forum/index.php?themecode=rum">Rumeurs</a> | 
+	  <a href="https://magic-ville.com/fr/forum/index.php?themecode=dec">Decks</a> | 
+	  <a href="https://magic-ville.com/fr/forum/index.php?themecode=vin">Vintage</a> | 
+	  <a href="https://magic-ville.com/fr/forum/index.php?themecode=leg">Legacy</a> | 
+	  <a href="https://magic-ville.com/fr/forum/index.php?themecode=pre">Premodern</a> | 
+	  <a href="https://magic-ville.com/fr/forum/index.php?themecode=mod">Modern</a> |
+	  <a href="https://magic-ville.com/fr/forum/index.php?themecode=pio">Pioneer</a> |
+	  <a href="https://magic-ville.com/fr/forum/index.php?themecode=T2">Standard</a> | 
+	  <a href="https://magic-ville.com/fr/forum/index.php?themecode=pea">Peasant</a> |
+	  <a href="https://magic-ville.com/fr/forum/index.php?themecode=edh">Commander</a> |
+	  <a href="https://magic-ville.com/fr/forum/index.php?themecode=tl">Tiny Leaders</a> |
+	  <a href="https://magic-ville.com/fr/forum/index.php?themecode=ma">MTG Arena</a>
+	</div>
+    <div id="rubmvshop" style="display:none;" align="center">
+      <div align="center">
+      <a href="https://magic-ville.com/fr/mvshop/caddie_checkout">Caddie</a> |
+      <a href="https://magic-ville.com/fr/mvshop/boutique">Boutique</a>
+      
+      </div>
+	</div>
+    <div id="rubvente" style="display:none;">
+      <a href="https://magic-ville.com/fr/register/magicville_sale.php">Achetez à un magicvillois</a> |
+      <a href="https://magic-ville.com/fr/register/vendre">Vendez vos cartes</a>
+	</div>
+    <div id="rubcomm" style="display:none;">
+      <a href="https://magic-ville.com/fr/register/habitants">Tous les magicvillois</a> | 
+      <a href="https://magic-ville.com/fr/trombi">Trombinoscope</a> | 
+      Forums :
+      <a href="https://magic-ville.com/fr/forum/index.php?themecode=con">Contacts</a> | 
+      <a href="https://magic-ville.com/fr/forum/index.php?themecode=clt">MV Culture</a>
+	</div>
+    <div id="rubperso" style="display:none;">
+		
+	<table width="100%" cellspacing="0" cellpadding="0" border="0">
+	<form name="login_form" method="post" action="connexion.php"></form>
+	<input type="hidden" name="return_url" value="magic-ville.com/fr/carte?ref=eoc156">
+	
+	  <tbody><tr>
+	    <td align="right"><input type="hidden" name="data" value="1"> login <input type="text" name="pseudo" maxlength="15" style="font-family: verdana;border:1px gray solid;font-size: 10px; width: 80px;"> pass <input type="password" name="pass" maxlength="15" style="font-family: verdana;border:1px gray solid;font-size: 10px; width: 80px;"> <input type="submit" style="font-family: verdana;font-size: 10px;" value="GO"></td>
+	  </tr>
+	
+	</tbody></table>
+	</div></div>
+</div></div></div>
+<div id="prefs_tooltip" style="visibility:hidden;z-index:10;position: absolute;">
+  <div style="box-shadow: 0px 10px 20px 5px #333333;padding:2px;background:#fffff2;border-radius:6px;border:2px #666666 solid;">
+	<div id="prefs_tooltip_content" style="width:500px;padding:3px;"></div>
+  </div>
+</div><div id="main_card_search_results" style="visibility:hidden;z-index:10;width:240px;position:absolute;background:#fffff2;box-shadow: 0px 10px 20px 5px #333333;padding:2px;border-radius:6px;border:2px #666666 solid;"></div>
+<script>
+var prev_ref="eoc155";
+var next_ref="eoc157";
+function checkKeycode(event) {
+    var keyDownEvent = event || window.event,
+        keycode = (keyDownEvent.which) ? keyDownEvent.which : keyDownEvent.keyCode;
+
+    if(keycode==37 && prev_ref!=""){window.location ="carte?ref="+prev_ref;}
+    else if(keycode==39 && next_ref!=""){window.location ="carte?ref="+next_ref;}
+
+}
+
+document.onkeydown = checkKeycode;
+</script>
+<script> 
+
+var ref
+var timereff=0
+
+
+
+function CardOver(passedref){
+	if (timereff) {effTool()}
+	ref=passedref
+	OnTheFlyContent("/fr/ttcard?ref="+ref,"tooltip_content") ;
+	timeraff=setTimeout("affTool()",500);
+}
+
+function CardOut(passedref){
+	ref=passedref
+	clearTimeout(timeraff)
+	timereff=setTimeout("effTool()",200);
+}
+
+function delayAff(passedref){
+	
+	if (timereff) {effTool()}
+	ref=passedref
+	OnTheFlyContent("/fr/ttcard?ref="+ref,"tooltip_content") ;
+	timeraff=setTimeout("affTool()",500);
+	
+}
+
+function affTool(){
+
+ 	if (document.documentElement && document.documentElement.scrollTop) {
+		theTop = document.documentElement.scrollTop
+	}
+	else if (document.body) {
+		theTop = document.body.scrollTop
+	}
+	
+	if (x>700) {
+		document.getElementById("tooltip").style.left=(x-345)+"px";
+		document.getElementById("close_tooltip").style.left="319px";
+	}
+	else {
+		document.getElementById("tooltip").style.left=(x+15)+"px";
+		document.getElementById("close_tooltip").style.left="-5px";
+	}
+	document.getElementById("tooltip").style.top=(theTop+y+10)+"px";
+	document.getElementById("tooltip").style.visibility="visible";
+}
+
+function delayEff(passedref){
+	ref=passedref
+	clearTimeout(timeraff)
+	timereff=setTimeout("effTool()",200);
+}
+
+function effTool(){document.getElementById("tooltip").style.visibility="hidden";}
+
+
+</script>
+<script language="JavaScript">
+function LoadGlo(refglo,lang){
+	document.getElementById("glo_tooltip_content").innerHTML="<div align=center><img style=\"margin:10px;\" src=../graph/divers/loadingGIF.gif></div>";
+	OnTheFlyContent("/fr/regles/glo_entry?lang="+lang+"&refglo="+refglo,"glo_tooltip_content");
+	if (refglo!="") {
+ 	if (document.documentElement && document.documentElement.scrollTop) {
+		theTop = document.documentElement.scrollTop
+	}
+	else if (document.body) {
+		theTop = document.body.scrollTop
+	}
+	
+	new_x=x-250;
+	if(new_x<10){new_x=10;}
+	if(new_x+520>window.innerWidth){new_x=window.innerWidth-520;}
+	document.getElementById("glo_tooltip").style.left=new_x+"px";
+	document.getElementById("glo_tooltip").style.top=(theTop+y+20)+"px";
+	document.getElementById("glo_tooltip").style.visibility="visible";
+	}
+}
+
+function UpdateGlo(refglo,lang){
+	document.getElementById("glo_tooltip_content").innerHTML="<div align=center><img style=\"margin:10px;\" src=../graph/divers/loadingGIF.gif></div>";
+	OnTheFlyContent("/fr/regles/glo_entry?lang="+lang+"&refglo="+refglo,"glo_tooltip_content");
+}
+
+function EffGlo(){document.getElementById("glo_tooltip").style.visibility="hidden";}
+
+</script>
+	<div id="tooltip" style="visibility:hidden;width:332px;z-index:10;position: absolute;">
+	  <div style="width:332px;background: no-repeat 0px 63px url(graph/tooltip3/middle.png);">
+		<div style="width:332px;background: no-repeat url(graph/tooltip3/top.png);"><br>
+		  <div id="tooltip_content" class="S11" align="left" style="width:270px;padding:3px;"></div>
+		  <div id="close_tooltip" style="position:absolute;top:5px;left:17px;"></div>
+		</div>
+	  </div>
+	  <div><img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/bottom_ssoR.png"></div>
+	</div>
+<div id="glo_tooltip" style="visibility:hidden;z-index:10;position: absolute;">
+  <div style="box-shadow: 0px 10px 20px 5px #333333;padding:2px;background:#fffff2;border-radius:6px;border:2px #666666 solid;">
+  <div class="fakelink" onclick="EffGlo();">fermer</div>
+	<div id="glo_tooltip_content" style="width:500px;padding:3px;"></div>
+  </div>
+</div>
+<script type="text/javascript" language="javascript"> 
+
+function AffCollector(){
+	document.getElementById('OtherTools').style.display='none';
+	document.getElementById('Collector').style.display='block';
+}
+
+function AffBig(){
+	document.getElementById('Collector').style.display='none';
+	document.getElementById('OtherTools').style.display='block';
+}
+
+function AffPlane(){
+	document.getElementById('plane_popup').style.display='block';
+}
+
+function EffPlane(){
+	document.getElementById('plane_popup').style.display='none';
+}
+
+function AffDecks(){
+	document.getElementById('OtherTools').innerHTML='<a href=# onclick="AffCollector()">Back</a><br><IFRAME height=445 width=98% marginwidth=0 marginheight=0 hspace=0 vspace=0 frameborder=0 src=carte_decks.php?gamerid=fut169&view=1></IFRAME>';
+	document.getElementById('Collector').style.display='none';
+	document.getElementById('OtherTools').style.display='block';
+}
+
+function AffCombos(){
+	document.getElementById('OtherTools').innerHTML='<a href=# onclick="AffCollector()">Back</a><br><IFRAME height=445 width=100% marginwidth=0 marginheight=0 hspace=0 vspace=0 frameborder=0 src=carte_combos.php?gamerid=fut169&view=1></IFRAME>';
+	document.getElementById('Collector').style.display='none';
+	document.getElementById('OtherTools').style.display='block';
+}
+
+function AffOtherSets() {
+  if (document.getElementById('OtherSets').style.display == "none") {
+	document.getElementById('OtherSets').style.display = "block";
+	document['mvshoptap'].src="graph/divers/deck_det2.gif";
+  }
+  else {
+	document.getElementById('OtherSets').style.display = "none";
+	document['mvshoptap'].src="graph/divers/deck_det.gif";
+  }
+}
+
+function AffOtherSetsFoil() {
+  if (document.getElementById('OtherSetsFoil').style.display == "none") {
+	document.getElementById('OtherSetsFoil').style.display = "block";
+	document['mvshoptapfoil'].src="graph/divers/deck_det2.gif";
+  }
+  else {
+	document.getElementById('OtherSetsFoil').style.display = "none";
+	document['mvshoptapfoil'].src="graph/divers/deck_det.gif";
+  }
+}
+
+
+
+function ShowReminder(id) {
+	if (document.getElementById(id).style.display == "inline") {
+		document.getElementById(id).style.display = "none";
+	}
+	else {document.getElementById(id).style.display = "inline";}
+}
+
+
+</script>
+	<div style="padding:2px;background:#ffffff;border-radius:10px;border:1px #999999 solid;">
+	<div style="padding:4px;background:url(/fr/graph/fond/Liquid_Armor_o.jpg);background-position: center top;border-radius:8px;">
+	
+	<div style="margin:1px;padding:2px;background:#fffff2;border-radius:6px;border:1px #cccccc solid;">
+	<div style="padding:5px;">
+<div>
+<a href="https://magic-ville.com/fr/decks/resultats?card_to_search[fut169]=Dakmor+Salvage">Decks</a> | 
+<a href="https://magic-ville.com/fr/combos/resultats?card_to_search[fut169]=Dakmor+Salvage">Combos</a> | 
+<a href="https://magic-ville.com/fr/carte_gatherer?ref=eoc156" target="_blank">Lien Gatherer</a> | 
+
+<a href="#" onclick="window.open('bugs/add.php?ref=eoc156 ','bug_window','toolbar=0,location=0,directories=0,status=0,menubar=0,resizable=0,width=400,height=200');">Signaler un bug</a> | 
+<a href="https://magic-ville.com/fr/register/show_card_sale?ref=eoc156">Achetez cette carte à un magicvillois</a> | 
+<a href="https://magic-ville.com/fr/carte_art?ref=eoc156">Illustrations</a> | <a href="https://magic-ville.com/fr/forum/search?gid=fut169">Questions de règles</a>
+</div></div>
+  <table width="100%" align="center" border="0" cellspacing="0" cellpadding="0&quot;">
+  <tbody><tr height="460">
+    <td valign="top" width="37%" align="center">
+      
+<table align="center" cellpadding="0" cellspacing="0" width="95%" border="0">
+  <tbody><tr>
+    <td align="center">
+      <table width="80%" align="center">
+        <tbody><tr>
+          <td width="50%" align="center"><img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/carte20_ssoR.png" border="0"></td>
+          <td width="50%" align="center"><a href="https://magic-ville.com/fr/set_cards?setcode=479"><img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/eoc_ssoR.png"></a></td>
+        </tr>
+      </tbody></table>
+    </td>
+  </tr>
+</tbody></table>
+<table align="center" cellpadding="0" cellspacing="0" width="95%" border="0">
+  <tbody><tr>
+   <form method="post" action="carte.php"></form> <input type="hidden" name="serie" value="479">  
+    <td align="center">
+      <a href="https://magic-ville.com/fr/carte?ref=eoc155"><img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/left_ssoR.png" border="0" width="25" height="25" align="absmiddle"></a>&nbsp;<input type="text" name="num" value="156" maxlength="5" style="font-family: verdana;font-size:12px; width:40px;border:1px #cccccc solid;text-align: center;margin:3px;background:white;;" align="absmiddle">/ 208&nbsp;<a href="https://magic-ville.com/fr/carte?ref=eoc157"><img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/right_ssoR.png" border="0" width="25" height="25" align="absmiddle"></a><br>
+      
+    </td>
+    
+  </tr>
+</tbody></table>
+      
+<table width="95%" cellspacing="0" border="0">
+  <tbody><tr>
+    <td>
+      <div style="height:25px;width:100%;background: center center repeat-x url(graph/wm/sep.png);" align="right"></div>
+      <div class="S16">Margouillis du Marennois</div>
+	  <div class="G12" style="padding-top:4px;padding-bottom:4px;">Terrain</div>
+      <div align="center">
+	  <div id="FraShort" style="display:block;" class="S12" align="justify">Ce terrain arrive engagé.<div style="height:5px;"></div>
+<img style="vertical-align:-20%;" src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/T_ssoR.png" alt="%T"> : Ajoutez <img style="vertical-align:-20%;" src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/B_ssoR.png" alt="%B">.<div style="height:5px;"></div>
+<span style="color:#666600;cursor:pointer;" onclick="ShowReminder('frarem1');">Dragage</span> 2<span id="frarem1" style="color: rgb(102, 102, 102); display: inline; font-style: italic; cursor: pointer;" onclick="LoadGlo('196','fra');"> (Si vous deviez piocher une carte, vous pouvez mettre exactement deux carte(s) du dessus de votre bibliothèque dans votre cimetière à la place. Si vous faites ainsi, renvoyez cette carte dans votre main depuis votre cimetière. Sinon, piochez une carte.)</span></div>
+	  
+	  </div>
+	  <div align="right" class="G14" style="padding-right:4px;"></div>
+	  
+	  <div style="height:20px;width:100%;background: center center repeat-x url(graph/wm/sep.png);" align="right"></div>
+      <div class="S16">Dakmor Salvage</div>
+	  <div class="G12" style="padding-top:4px;padding-bottom:3px;">Land</div>
+      <div align="center">
+	  <div id="EngShort" style="display:block;" class="S12" align="justify">This land enters tapped.<div style="height:5px;"></div>
+<img style="vertical-align:-20%;" src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/T_ssoR.png" alt="%T">: Add <img style="vertical-align:-20%;" src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/B_ssoR.png" alt="%B">.<div style="height:5px;"></div>
+<span style="color:#666600;cursor:pointer;" onclick="ShowReminder('engrem2');">Dredge</span> 2<span id="engrem2" style="color:#666666;display:none;font-style:italic;cursor:pointer;" onclick="LoadGlo('196','eng');"> (If you would draw a card, instead you may put exactly two card(s) from the top of your library into your graveyard. If you do, return this card from your graveyard to your hand. Otherwise, draw a card.)</span></div>
+	  
+	  </div>
+	  <div align="right" class="G14" style="padding-right:3px;"></div>
+	  
+	  <div style="height:20px;width:100%;background: center center repeat-x url(graph/wm/sep.png);" align="right"></div>
+    </td>
+  </tr>
+</tbody></table>
+      
+<div style="width:280px;">
+<div class="S14" style="padding-bottom:4px;">Autorisations en Tournois</div>
+<div>
+<img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/vintage_ssoR.png" title="Cette carte est autorisée en format Vintage">
+<img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/legacy_ssoR.png" title="Cette carte est autorisée en format Legacy">
+<img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/premodern_off_ssoR.png" title="Cette carte n'est pas autorisée en format Premodern">
+<img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/modern_ssoR.png" title="Cette carte est autorisée en format Modern">
+<img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/pioneer_off_ssoR.png" title="Cette carte n'est pas autorisée en format Pioneer">
+<img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/standard_off_ssoR.png" title="Cette carte n'est pas autorisée en format Standard">
+</div>
+
+<div style="display:flex;justify-content:space-around;">
+
+<div>
+<div>Commander</div>
+<div>
+<img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/DC_ssoR.png" title="Cette carte est autorisée en format Commander 1 contre 1">
+<img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/multi_ssoR.png" title="Cette carte est autorisée en format Commander multi-joueurs">
+</div>
+</div>
+
+<div>
+<div>MTG Arena</div>
+<div>
+<img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/historic_off_ssoR.png" title="Cette carte n'est pas autorisée en format Historic">
+<img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/alchemy_off_ssoR.png" title="Cette carte n'est pas autorisée en format Alchemy">
+</div>
+</div>
+
+</div>
+</div>
+<div style="height:20px;width:95%;background: center center repeat-x url(graph/wm/sep.png);" align="right"></div>
+      
+	<div class="S14" style="padding-bottom:4px;">Autres Éditions</div>
+	<div><select name="sel_ed" onchange="window.open(this.value,'_top')"><option value="" selected="selected">Choisissez (5)</option><option value="carte?ref=m3c333">Horizons du Modern III Commander Decks</option><option value="carte?ref=ulm240">Ultimate Masters</option><option value="carte?ref=mma222">Modern Masters</option><option value="carte?ref=ivg079">Izzet vs. Golgari</option><option value="carte?ref=fut169">Vision de l'avenir</option></select></div><div class="S12" style="padding:2px;"><a href="https://magic-ville.com/fr/reprints?gid=fut169">Voir toutes les versions (6)</a></div><div style="height:20px;width:95%;background: center center repeat-x url(graph/wm/sep.png);" align="right"></div>
+ 
+
+    </td>
+    <td valign="top" align="center" width="37%">
+
+      <div id="Collector" style="display:block;">
+    	<table width="100%" align="center" border="0" cellspacing="0" cellpadding="0">
+          <tbody><tr><td align="center"></td></tr>
+          <tr>
+      		<td valign="top" align="center">
+      	      
+	<div align="center" style="position:relative;perspective: 2000px;width:325px;height:460px;">
+	<div id="CardScan" class="card_box">
+	<table width="325" height="460" border="0" cellspacing="0" cellpadding="0" style="border-radius:15px;background:black;border:1px black solid;">
+	  <tbody><tr><td width="325" align="center" valign="middle"><img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/156_ssoR.jpg"></td></tr>
+	</tbody></table>
+	</div>
+	
+	</div>
+              Illus. <a href="https://magic-ville.com/fr/rech_art_cards?art=86">John Avon</a>
+            </td>          
+          </tr>
+        </tbody></table>           
+     </div>
+     <div id="OtherTools" style="display:none;" align="center"></div></td>
+    <td valign="top" width="26%" align="left">
+<script>
+var article_scan="";
+
+function ShowCaddie(){
+
+ 	if (document.documentElement && document.documentElement.scrollTop) {
+		theTop = document.documentElement.scrollTop
+	}
+	else if (document.body) {
+		theTop = document.body.scrollTop
+	}
+
+	document.getElementById("mvshop_tooltip").style.left=(x-750)+"px";
+	document.getElementById("mvshop_tooltip").style.top=(theTop+y-200)+"px";
+	document.getElementById("mvshop_tooltip").style.visibility="visible";
+
+}
+
+function HideCaddie(){document.getElementById("mvshop_tooltip").style.visibility="hidden";}
+
+function ShowScan(ref, article){
+
+ 	if (document.documentElement && document.documentElement.scrollTop) {
+		theTop = document.documentElement.scrollTop
+	}
+	else if (document.body) {
+		theTop = document.body.scrollTop
+	}
+	
+	if(article!=article_scan){
+		document.getElementById("mvshop_scan_tooltip").style.left=(x-280)+"px";
+		document.getElementById("mvshop_scan_tooltip").style.top=(theTop+y-150)+"px";
+		document.getElementById("mvshop_scan_tooltip").style.visibility="visible";
+		OnTheFlyContent("/fr/mvshop/card_scan?ref="+ref,"mvshop_scan_tooltip_content");
+		document.getElementById("showscan_"+article).src="/fr/mvshop/scan_active.png";
+		if(article_scan!=""){document.getElementById("showscan_"+article_scan).src="/fr/mvshop/scan.png";}
+		article_scan=article;
+	}
+	else{
+		document.getElementById("showscan_"+article).src="/fr/mvshop/scan.png";
+		HideCard();
+		article_scan="";
+	}
+
+}
+
+function HideCard(){document.getElementById("mvshop_scan_tooltip").style.visibility="hidden";}
+
+</script>
+<div id="mvshop_tooltip" style="visibility:hidden;width:750px;z-index:10;position: absolute;top:10px;left:10px;">
+  <div style="box-shadow: 0px 10px 20px 5px #333333;padding:2px;background:#fffff2;border-radius:6px;border:2px #666666 solid;">
+	<div id="mvshop_tooltip_content" style="width:100%;padding:8px;">
+	<table width="100%" height="30" align="center" border="0" cellpadding="0" cellspacing="0">
+      <tbody><tr>
+        <td align="center"><img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/mvshop_logo_ssoR.png" width="100"></td>
+        <td align="center"><a href="https://magic-ville.com/fr/mvshop/caddie_checkout">Voir le caddie</a></td>
+        <td align="center"><a href="#" onclick="HideCaddie();">Fermer</a></td>
+      </tr>
+    </tbody></table>
+	  <iframe name="mvshop_com" style="width:98%;height:400px;border:0px;"></iframe>
+	</div>
+
+  </div>
+  
+</div>
+	<div id="mvshop_scan_tooltip" style="visibility:hidden;width:230px;z-index:9;position: absolute;background:white;border:1px black solid;border-radius:10px" align="center">
+		<div id="mvshop_scan_tooltip_content" style="width:230px;margin:4px 0px 4px 0px"></div>
+	</div>
+<table width="98%" cellspacing="0" cellpadding="0" border="0">
+  <tbody><tr>
+    <td align="center" valign="top">
+      <a href="https://magic-ville.com/fr/mvshop/boutique">
+      <div><img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/mvshop_logo_ssoR.png" style="display:block;width:100px;"></div>
+      <div class="S10">Boîtes - Boosters - Decks - Accessoires - Lots de cartes</div>
+      </a>
+      <div style="margin-top:5px;padding:3px;background:black;border-radius:3px;width:200px;"><a class="white" target="_blank" href="https://cartapapa-rachats.fr/">Vendez vos cartes Magic !</a></div>
+      
+		<div style="margin-top:5px;">
+		<table width="98%" align="center" cellspacing="0" border="0">
+		  <form method="POST" action="mvshop/caddie_add" target="mvshop_com"></form>
+		  
+	  <tbody><tr>
+	    <td class="S10" align="left"><b>édition</b></td>
+	    <td class="S10" align="center"><b>prix</b> (€)</td>
+	    <td class="S10" align="center"><b>qté</b></td>
+	  </tr>
+	  <tr><td colspan="3"><img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/sep_ssoR.png" class="img_sep2"></td></tr>
+		<tr>
+		  <td class="S12" align="left"><img style="height:12px;" src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/eng_ssoR.png" title="Anglais"> <div style="cursor:pointer;display:inline-block;" onclick="ShowScan('eoc156','1880142551');"><img id="showscan_1880142551" src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/scan_ssoR.png" width="12"></div> Commander: Edge of Eternities <span class="O10">NM</span> </td>
+		  <td class="S12" align="right">0.25</td>
+		  <td align="center"><select style="font:10px;" name="qte[1880142551]">
+			<option value="0" selected="selected">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></td>
+		</tr>
+		<tr><td colspan="3"><img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/sep_ssoR.png" class="img_sep2"></td></tr>
+		<tr>
+		  <td class="S12" align="left"><img style="height:12px;" src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/eng_ssoR.png" title="Anglais"> <div style="cursor:pointer;display:inline-block;" onclick="ShowScan('ulm240','2069763003');"><img id="showscan_2069763003" src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/scan_ssoR.png" width="12"></div> Ultimate Masters <span class="O10">NM</span> </td>
+		  <td class="S12" align="right">0.25</td>
+		  <td align="center"><select style="font:10px;" name="qte[2069763003]">
+			<option value="0" selected="selected">-</option><option value="1">1</option></select></td>
+		</tr>
+		<tr><td colspan="3"><img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/sep_ssoR.png" class="img_sep2"></td></tr>
+		<tr>
+		  <td class="S12" align="left"><img style="height:12px;" src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/eng_ssoR.png" title="Anglais"> <div style="cursor:pointer;display:inline-block;" onclick="ShowScan('ivg079','2093938182');"><img id="showscan_2093938182" src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/scan_ssoR.png" width="12"></div> DD: Izzet vs. Golgari <span class="O10">LP</span> </td>
+		  <td class="S12" align="right">0.35</td>
+		  <td align="center"><select style="font:10px;" name="qte[2093938182]">
+			<option value="0" selected="selected">-</option><option value="1">1</option></select></td>
+		</tr>
+		<tr><td colspan="3"><img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/sep_ssoR.png" class="img_sep2"></td></tr>
+		<tr>
+		  <td class="S12" align="left"><img style="height:12px;" src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/eng_ssoR.png" title="Anglais"> <div style="cursor:pointer;display:inline-block;" onclick="ShowScan('mma222','1577061538');"><img id="showscan_1577061538" src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/scan_ssoR.png" width="12"></div> Modern Masters <span class="O10">EX</span> </td>
+		  <td class="S12" align="right">0.75</td>
+		  <td align="center"><select style="font:10px;" name="qte[1577061538]">
+			<option value="0" selected="selected">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></td>
+		</tr>
+		<tr><td colspan="3"><img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/sep_ssoR.png" class="img_sep2"></td></tr>
+		<tr>
+		  <td class="S12" align="left"><img style="height:12px;" src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/jap_ssoR.png" title="Japonais"> <div style="cursor:pointer;display:inline-block;" onclick="ShowScan('fut169','1286165309');"><img id="showscan_1286165309" src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/scan_ssoR.png" width="12"></div> Future Sight <span class="O10">GD</span>  <b>Foil</b></td>
+		  <td class="S12" align="right">13.00</td>
+		  <td align="center"><select style="font:10px;" name="qte[1286165309]">
+			<option value="0" selected="selected">-</option><option value="1">1</option></select></td>
+		</tr>
+		<tr><td colspan="3"><img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/sep_ssoR.png" class="img_sep2"></td></tr>
+	<tr>
+	  <td colspan="3" align="right">
+	  <input type="submit" value="ajouter au caddie" onclick="ShowCaddie();">
+	  </td>
+	</tr>
+		  	
+		</tbody></table>
+		</div><br>
+	
+    </td>
+  </tr>
+</tbody></table>
+	<a target="_blank" href="https://www.cardhoarder.com/cards/26830?utm_campaign=affiliate&amp;utm_source=magicville&amp;utm_medium=card&amp;affiliate_id=magicville">
+	<div align="center">
+	<div style="border-radius:5px;background:black;width:230px;padding:4px;margin-top:10px;">
+	<table border="0" width="100%" cellspacing="0" cellpadding="0">
+	  <tbody><tr>
+	    <td width="50%"><img src="Margouillis%20du%20Marennois%20-%20magic-ville.com_files/mtgo_logo_ssoR.png"></td>
+	    <td align="center" class="W12">Acheter pour<div class="S14">0.02 TIX</div></td>
+	  </tr>
+	</tbody></table>
+	</div>
+	</div>
+	</a><div style="height:20px;width:100%;background: center center repeat-x url(graph/wm/sep.png);" align="right"></div><div style="margin:0px 5px 3px 0px;" class="S14">Le saviez-vous ?</div><div style="padding:5px;border:0px black solid;" class="S11" align="justify">Les cinq cartes <a href="https://magic-ville.com/fr/carte?ref=fut172" id="c_t_fut172">New Benalia</a>, <a href="https://magic-ville.com/fr/carte?ref=fut173" id="c_t_fut173">Tolaria West</a>, <a href="https://magic-ville.com/fr/carte?ref=fut169" id="c_t_fut169">Dakmor Salvage</a>, <a href="https://magic-ville.com/fr/carte?ref=fut170" id="c_t_fut170">Keldon Megaliths</a> et <a href="https://magic-ville.com/fr/carte?ref=fut171" id="c_t_fut171">Llanowar Reborn</a>, de l'édition <a href="https://magic-ville.com/fr/set_cards?setcode=142" target="_blank">Future Sight</a>, forment un cycle de terrains appelé <i>"Utility taplands"</i>.
+	<div align="right"><a href="https://magic-ville.com/fr/lsv/show?ind=4825">Afficher &gt;&gt;</a></div></div><div style="padding:5px;border:0px black solid;" class="S11" align="justify">La carte <a href="https://magic-ville.com/fr/carte?ref=mh3194" id="c_t_mh3194">The Necrobloom</a> reprend les capacités de trois cartes de terrain marquantes...
+	<div align="right"><a href="https://magic-ville.com/fr/lsv/show?ind=5860">Voir en entier &gt;&gt;</a></div></div></td>
+  </tr>
+</tbody></table>
+	</div>
+	</div>
+	</div>
+</div>
+<br><br>
+</div>
+
+
+ 
+
+</body></html>

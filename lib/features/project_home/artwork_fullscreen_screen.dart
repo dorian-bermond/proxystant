@@ -95,7 +95,7 @@ class _ArtworkFullscreenScreenState
               final current = arts[currentIndex];
 
               final counterText = '${currentIndex + 1} / ${arts.length}';
-              final artistText = (current.artist ?? '').trim();
+              final artistText = current.artist.trim();
 
               final isPreferred = (card?.preferredArtworkId == current.id);
               final canAct = !current.isDiscarded;
@@ -130,7 +130,7 @@ class _ArtworkFullscreenScreenState
                             return Image.file(
                               file,
                               fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => const Center(
+                              errorBuilder: (_, _, _) => const Center(
                                 child: Icon(
                                   Icons.broken_image_outlined,
                                   color: Colors.white,
@@ -265,7 +265,7 @@ class _ArtworkFullscreenScreenState
                       top: false,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.55),
+                          color: Colors.black.withValues(alpha: 0.55),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Padding(
@@ -288,7 +288,7 @@ class _ArtworkFullscreenScreenState
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      color: Colors.white.withOpacity(0.9),
+                                      color: Colors.white.withValues(alpha: 0.9),
                                     ),
                                   ),
                                 ),

@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/grid_layout.dart';
+import '../../core/type_line_style.dart';
 import '../../data/db/daos.dart';
 import '../../providers/providers.dart';
+import '../project_home/widgets/set_icon.dart';
 
 const _kLanguages = [
   ('en', 'English'),
@@ -32,6 +34,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Set<String> _selectedLangs = const {'en'};
   String _defaultLang = 'en';
   bool _defaultVersionNewest = true;
+  bool _avoidUniversesBeyond = false;
+  String _cardTextSource = GlobalSettingsDao.textSourceScryfall;
+  bool _readSmfCorp = false;
+  List<String> _allowedUniversesBeyondSets = const [];
+  Map<String, String> _knownUniversesBeyondSets = const {};
+  TypeLineStyle _typeLineStyle = TypeLineStyle.asPrinted;
   int? _basicsProjectId;
   int? _globalFramesProjectId;
   bool _loading = true;
@@ -50,6 +58,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       dao.getOrCreateGlobalFramesProjectId(),
       dao.getDefaultLanguage(),
       dao.getDefaultVersionNewest(),
+      dao.getTypeLineStyle(),
+      dao.getAvoidUniversesBeyond(),
+      dao.getAllowedUniversesBeyondSets(),
+      ref.read(dbProvider).printDataDao.getUniversesBeyondSets(),
+      dao.getCardTextSource(),
+      dao.getReadSmfCorp(),
     ]);
     if (mounted) {
       setState(() {
@@ -58,6 +72,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _globalFramesProjectId = results[2] as int;
         _defaultLang = results[3] as String;
         _defaultVersionNewest = results[4] as bool;
+        _typeLineStyle = results[5] as TypeLineStyle;
+        _avoidUniversesBeyond = results[6] as bool;
+        _allowedUniversesBeyondSets = results[7] as List<String>;
+        _knownUniversesBeyondSets = results[8] as Map<String, String>;
+        _cardTextSource = results[9] as String;
+        _readSmfCorp = results[10] as bool;
         _loading = false;
       });
     }
@@ -234,6 +254,124 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   ],
                 ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('Avoid Universes Beyond printings'),
+                  subtitle: const Text(
+                    'Print data comes from another printing when the card has '
+                    'one. Cards fetched before this option existed need a new '
+                    'Fetch Data to be recognised.',
+                  ),
+                  value: _avoidUniversesBeyond,
+                  onChanged: (v) async {
+                    final avoid = v ?? false;
+                    setState(() => _avoidUniversesBeyond = avoid);
+                    await ref
+                        .read(globalSettingsDaoProvider)
+                        .setAvoidUniversesBeyond(avoid);
+                  },
+                ),
+                if (_avoidUniversesBeyond) ..._allowedUniversesBeyondControls(context),
+                const SizedBox(height: 12),
+                const Text('Card text'),
+                const SizedBox(height: 4),
+                Text(
+                  'Name, type line and rules text copied into a version when '
+                  'it is selected; both alternatives cover French and English '
+                  'and need a Fetch Data to be read. MagicVille gives one '
+                  'current wording per card, no flavor text. SMF Corp gives '
+                  'the wording and flavor text as printed on the selected '
+                  'edition, at the cost of two extra page loads per card.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                ),
+                const SizedBox(height: 6),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(
+                        value: GlobalSettingsDao.textSourceScryfall,
+                        label: Text('Scryfall'),
+                      ),
+                      ButtonSegment(
+                        value: GlobalSettingsDao.textSourceMagicVille,
+                        label: Text('MagicVille'),
+                      ),
+                      ButtonSegment(
+                        value: GlobalSettingsDao.textSourceSmfCorp,
+                        label: Text('SMF Corp'),
+                      ),
+                    ],
+                    selected: {_cardTextSource},
+                    onSelectionChanged: (s) async {
+                      final v = s.first;
+                      setState(() => _cardTextSource = v);
+                      await ref
+                          .read(globalSettingsDaoProvider)
+                          .setCardTextSource(v);
+                    },
+                  ),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('Read SMF Corp during Fetch Data'),
+                  subtitle: Text(
+                    _cardTextSource == GlobalSettingsDao.textSourceSmfCorp
+                        ? 'Always on while SMF Corp is the text source.'
+                        : 'Offers its readings as a choice on the Print Data '
+                            'tab without making them the default. Two extra '
+                            'page loads per card.',
+                  ),
+                  value: _readSmfCorp ||
+                      _cardTextSource == GlobalSettingsDao.textSourceSmfCorp,
+                  onChanged:
+                      _cardTextSource == GlobalSettingsDao.textSourceSmfCorp
+                      ? null
+                      : (v) async {
+                          final read = v ?? false;
+                          setState(() => _readSmfCorp = read);
+                          await ref
+                              .read(globalSettingsDaoProvider)
+                              .setReadSmfCorp(read);
+                        },
+                ),
+
+                const SizedBox(height: 28),
+                const Divider(),
+                const SizedBox(height: 16),
+
+                // ── Print Data Post-processing ────────────────────────────
+                _sectionHeader(
+                  context,
+                  Icons.auto_fix_high_outlined,
+                  'Print Data Post-processing',
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Rules applied to the print data when a project is exported. '
+                  'The stored data is never changed, so switching a rule '
+                  'restyles the next export without fetching anything again.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                ),
+                const SizedBox(height: 16),
+
+                _ruleHeader(context, 'Type line'),
+                const SizedBox(height: 4),
+                Text(
+                  'How type lines are written, whatever language the card was '
+                  'fetched in. "Printed" keeps them as the card prints them.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                ),
+                const SizedBox(height: 12),
+                ..._typeLineControls(context),
 
                 const SizedBox(height: 28),
                 const Divider(),
@@ -357,6 +495,220 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ];
   }
 
+  /// Allow-list of Universes Beyond sets that rank like regular printings:
+  /// a picker over the sets the app has seen, with chosen ones greyed out,
+  /// and the chosen ones listed below with a remove button.
+  List<Widget> _allowedUniversesBeyondControls(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    Future<void> save(List<String> codes) async {
+      setState(() => _allowedUniversesBeyondSets = codes);
+      await ref
+          .read(globalSettingsDaoProvider)
+          .setAllowedUniversesBeyondSets(codes);
+    }
+
+    String label(String code) {
+      final name = _knownUniversesBeyondSets[code];
+      return name == null || name.isEmpty
+          ? code.toUpperCase()
+          : '${code.toUpperCase()} — $name';
+    }
+
+    return [
+      Padding(
+        padding: const EdgeInsets.only(left: 48, bottom: 8),
+        child: Text(
+          'Except these sets, which count as regular printings:',
+          style: textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(left: 48),
+        child: _knownUniversesBeyondSets.isEmpty
+            ? Text(
+                'No Universes Beyond set seen yet. They appear here once a '
+                'card with such a printing has been fetched.',
+                style: textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+              )
+            : DropdownButtonFormField<String>(
+                // Rebuilt after each pick so the field shows the hint again
+                // instead of the set that was just moved to the list.
+                key: ValueKey(_allowedUniversesBeyondSets.length),
+                initialValue: null,
+                decoration: const InputDecoration(
+                  isDense: true,
+                  border: OutlineInputBorder(),
+                ),
+                hint: const Text('Allow a set…'),
+                isExpanded: true,
+                items: _knownUniversesBeyondSets.keys.map((code) {
+                  final taken = _allowedUniversesBeyondSets.contains(code);
+                  final color = taken ? cs.onSurface.withValues(alpha: 0.38) : null;
+                  return DropdownMenuItem(
+                    value: code,
+                    enabled: !taken,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            label(code),
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: color),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SetIcon(code, color: color),
+                      ],
+                    ),
+                  );
+                }).toList(),
+                onChanged: (code) {
+                  if (code == null || _allowedUniversesBeyondSets.contains(code)) {
+                    return;
+                  }
+                  save([..._allowedUniversesBeyondSets, code]);
+                },
+              ),
+      ),
+      if (_allowedUniversesBeyondSets.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.only(left: 48),
+          child: Container(
+            decoration: BoxDecoration(
+              color: cs.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Column(
+              children: [
+                for (var i = 0; i < _allowedUniversesBeyondSets.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: 1,
+                      indent: 16,
+                      endIndent: 16,
+                      color: cs.outlineVariant.withValues(alpha: 0.5),
+                    ),
+                  ListTile(
+                    dense: true,
+                    leading: SetIcon(_allowedUniversesBeyondSets[i]),
+                    title: Text(
+                      label(_allowedUniversesBeyondSets[i]),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.delete_outline, size: 20),
+                      tooltip: 'Remove',
+                      onPressed: () => save([
+                        for (final c in _allowedUniversesBeyondSets)
+                          if (c != _allowedUniversesBeyondSets[i]) c,
+                      ]),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+      const SizedBox(height: 4),
+    ];
+  }
+
+  /// The two type-line rules plus a live example in the default language
+  /// (English when the default language has no rules of its own).
+  List<Widget> _typeLineControls(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    const examples = {
+      'en': 'Legendary Creature — Human Wizard Rogue',
+      'fr': 'Créature légendaire : humain et sorcier et gredin',
+      'de': 'Legendäre Kreatur — Mensch, Zauberer, Schurke',
+      'it': 'Creatura Leggendaria — Umano Mago Furfante',
+      'es': 'Criatura legendaria — Humano hechicero pícaro',
+      'pt': 'Criatura Lendária — Humano Mago Ladino',
+    };
+    final exampleLang = examples.containsKey(_defaultLang) ? _defaultLang : 'en';
+    final example = formatTypeLine(
+      examples[exampleLang]!,
+      style: _typeLineStyle,
+      lang: exampleLang,
+    );
+
+    Future<void> save(TypeLineStyle style) async {
+      setState(() => _typeLineStyle = style);
+      await ref.read(globalSettingsDaoProvider).setTypeLineStyle(style);
+    }
+
+    return [
+      const Text('Between types and subtypes'),
+      const SizedBox(height: 6),
+      SizedBox(
+        width: double.infinity,
+        child: SegmentedButton<TypeSeparatorStyle>(
+            segments: const [
+              ButtonSegment(
+                value: TypeSeparatorStyle.printed,
+                label: Text('Printed'),
+              ),
+              ButtonSegment(
+                value: TypeSeparatorStyle.dash,
+                label: Text('—'),
+              ),
+              ButtonSegment(
+                value: TypeSeparatorStyle.colon,
+                label: Text(':'),
+              ),
+            ],
+            selected: {_typeLineStyle.typeSeparator},
+            onSelectionChanged: (s) =>
+                save(_typeLineStyle.copyWith(typeSeparator: s.first)),
+        ),
+      ),
+      const SizedBox(height: 12),
+      const Text('Between subtypes'),
+      const SizedBox(height: 6),
+      SizedBox(
+        width: double.infinity,
+        child: SegmentedButton<SubtypeSeparatorStyle>(
+            segments: const [
+              ButtonSegment(
+                value: SubtypeSeparatorStyle.printed,
+                label: Text('Printed'),
+              ),
+              ButtonSegment(
+                value: SubtypeSeparatorStyle.space,
+                label: Text('Space'),
+              ),
+              ButtonSegment(
+                value: SubtypeSeparatorStyle.conjunction,
+                label: Text('and / et'),
+              ),
+            ],
+            selected: {_typeLineStyle.subtypeSeparator},
+            onSelectionChanged: (s) =>
+                save(_typeLineStyle.copyWith(subtypeSeparator: s.first)),
+        ),
+      ),
+      const SizedBox(height: 12),
+      Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: cs.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Text(
+          example,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontStyle: FontStyle.italic,
+              ),
+        ),
+      ),
+    ];
+  }
+
   Widget _columnsDropdown({
     required int? value,
     required ValueChanged<int?> onChanged,
@@ -372,6 +724,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       // treated as "nothing chosen".
       onChanged: onChanged,
     );
+  }
+
+  /// A rule's heading inside the Print Data Post-processing category.
+  Widget _ruleHeader(BuildContext context, String title) {
+    return Text(title, style: Theme.of(context).textTheme.titleSmall);
   }
 
   Widget _sectionHeader(BuildContext context, IconData icon, String title) {

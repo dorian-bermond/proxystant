@@ -70,6 +70,12 @@ class ProjectHomeScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 FilledButton.icon(
+                  onPressed: () => context.go('/projects/$projectId/set-order'),
+                  icon: const Icon(Icons.low_priority),
+                  label: const Text('Set order'),
+                ),
+                const SizedBox(height: 8),
+                FilledButton.icon(
                   onPressed: () => context.go('/projects/$projectId/export'),
                   icon: const Icon(Icons.archive),
                   label: const Text('Export'),

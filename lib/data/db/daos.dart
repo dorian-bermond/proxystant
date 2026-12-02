@@ -4,6 +4,8 @@ import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 
 import '../../core/layout_predicate.dart';
+import '../../core/print_data_post_processing.dart';
+import '../../core/type_line_style.dart';
 import 'app_database.dart';
 import 'tables.dart';
 
@@ -80,6 +82,33 @@ class ProjectsDao extends DatabaseAccessor<AppDatabase>
     await customUpdate(
       'UPDATE projects SET frame = ? WHERE id = ?',
       variables: [Variable(frame), Variable(projectId)],
+      updates: {projects},
+    );
+  }
+
+  /// The project's preferred sets, most preferred first (lower-case codes).
+  Future<List<String>> getSetOrder(int projectId) async {
+    final rows = await customSelect(
+      'SELECT set_order FROM projects WHERE id = ?',
+      variables: [Variable(projectId)],
+    ).get();
+    final raw = rows.isEmpty ? null : rows.first.data['set_order'] as String?;
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      return (jsonDecode(raw) as List<dynamic>).cast<String>();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> setSetOrder(int projectId, List<String> setCodes) async {
+    final codes = setCodes.map((c) => c.toLowerCase()).toList();
+    await customUpdate(
+      'UPDATE projects SET set_order = ? WHERE id = ?',
+      variables: [
+        Variable(codes.isEmpty ? null : jsonEncode(codes)),
+        Variable(projectId),
+      ],
       updates: {projects},
     );
   }
@@ -201,8 +230,26 @@ class CardsDao extends DatabaseAccessor<AppDatabase> with _$CardsDaoMixin {
     );
   }
 
+  Future<Card?> getById(int id) =>
+      (select(cards)..where((t) => t.id.equals(id))).getSingleOrNull();
+
   Future<void> clearImportHints(int cardId) =>
       setImportHints(cardId, null, null);
+
+  /// Flags (or unflags) [cardId] as carrying a locally imported picture whose
+  /// version still has to be picked once its data is fetched.
+  Future<void> setLocalArtPending(
+    int cardId, {
+    required bool pending,
+    String? setHint,
+  }) {
+    return (update(cards)..where((t) => t.id.equals(cardId))).write(
+      CardsCompanion(
+        localArtPending: Value(pending),
+        importSetNameHint: Value(setHint),
+      ),
+    );
+  }
 
   SimpleSelectStatement<$CardsTable, Card> _filteredCardsQuery(
     int projectId, {
@@ -480,7 +527,9 @@ class CardsDao extends DatabaseAccessor<AppDatabase> with _$CardsDaoMixin {
      AND a.is_discarded = 0
     WHERE c.project_id = ?
     GROUP BY c.id
-    HAVING COUNT(a.id) = 0
+    -- Cards flagged by a local folder import already hold their picture but
+    -- still need their data fetched.
+    HAVING COUNT(a.id) = 0 OR c.local_art_pending = 1
     ORDER BY c.name COLLATE NOCASE
     ''',
       variables: [Variable.withInt(projectId)],
@@ -880,11 +929,47 @@ class PrintDataDao extends DatabaseAccessor<AppDatabase>
                 t.contentHash.equals(entry.contentHash.value),
           ))
         .getSingleOrNull();
+    // land_color_identity is not in the hash, so a row fetched before it
+    // was stored is matched as is: fill it in.
+    final land = entry.landColorIdentity;
+    if (land.present && row!.landColorIdentity != land.value) {
+      await (update(cardPrintData)..where((t) => t.id.equals(row.id)))
+          .write(CardPrintDataCompanion(landColorIdentity: land));
+    }
     return row!.id;
   }
 
   Future<List<PrintData>> getForCard(int cardId) {
     return (select(cardPrintData)..where((t) => t.cardId.equals(cardId))).get();
+  }
+
+  /// Marks print-data rows read off MagicVille card pages.
+  static const sourceMagicVille = 'magicville';
+
+  /// Marks print-data rows read off SMF Corp card pages.
+  static const sourceSmfCorp = 'smfcorp';
+
+  /// The reading of [cardId] in [lang] from [source], if one was fetched.
+  Future<PrintData?> getReadingFrom(int cardId, String lang, String source) {
+    return (select(cardPrintData)
+          ..where(
+            (t) =>
+                t.cardId.equals(cardId) &
+                t.lang.equals(lang) &
+                t.source.equals(source),
+          )
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
+  /// Drops [source]'s readings of [cardId] so a fresh fetch replaces them
+  /// instead of piling up stale wordings.
+  Future<void> deleteReadingsFrom(int cardId, String source) {
+    return (delete(cardPrintData)
+          ..where(
+            (t) => t.cardId.equals(cardId) & t.source.equals(source),
+          ))
+        .go();
   }
 
   Stream<List<PrintData>> watchForCard(int cardId) {
@@ -930,12 +1015,44 @@ class PrintDataDao extends DatabaseAccessor<AppDatabase>
     int cardId,
   ) async {
     final rows = await db.customSelect(
-      'SELECT set_code, lang, set_name, released_at, artists, collector_number, rarity'
+      'SELECT set_code, lang, set_name, released_at, artists, collector_number,'
+      ' rarity, is_universes_beyond'
       ' FROM card_discovered_printings WHERE card_id = ?'
       ' ORDER BY released_at ASC',
       variables: [Variable(cardId)],
     ).get();
     return rows.map((r) => r.data).toList();
+  }
+
+  /// Every set any card of [projectId] has a printing in, code → name, sorted
+  /// by name. Feeds the set-order picker.
+  Future<Map<String, String>> getProjectSets(int projectId) async {
+    final rows = await db.customSelect(
+      'SELECT p.set_code AS set_code, MAX(p.set_name) AS set_name'
+      ' FROM card_discovered_printings p'
+      ' JOIN cards c ON c.id = p.card_id'
+      ' WHERE c.project_id = ?'
+      ' GROUP BY p.set_code ORDER BY set_name ASC',
+      variables: [Variable(projectId)],
+    ).get();
+    return {
+      for (final r in rows)
+        r.data['set_code'] as String: (r.data['set_name'] as String?) ?? '',
+    };
+  }
+
+  /// Every Universes Beyond set seen across all cards, code → name, sorted by
+  /// name. Feeds the allow-list picker in Settings.
+  Future<Map<String, String>> getUniversesBeyondSets() async {
+    final rows = await db.customSelect(
+      'SELECT set_code, MAX(set_name) AS set_name'
+      ' FROM card_discovered_printings WHERE is_universes_beyond = 1'
+      ' GROUP BY set_code ORDER BY set_name ASC',
+    ).get();
+    return {
+      for (final r in rows)
+        r.data['set_code'] as String: (r.data['set_name'] as String?) ?? '',
+    };
   }
 
   Future<void> populateUsedFromPrinting({
@@ -960,7 +1077,26 @@ class PrintDataDao extends DatabaseAccessor<AppDatabase>
       variables: [Variable(printDataId)],
     ).get();
     if (pdRows.isEmpty) return;
-    final pd = pdRows.first.data;
+    final pd = Map<String, Object?>.of(pdRows.first.data);
+
+    // With MagicVille or SMF Corp as the preferred text source, its reading
+    // in the same language replaces the card text. Only what the source has
+    // is taken: MagicVille carries no flavor text, SMF Corp no mana cost, and
+    // colours and the like are never on either, so those stay Scryfall's.
+    final source = await _preferredTextSource();
+    if (source != null) {
+      final alt = await getReadingFrom(cardId, lang, source);
+      if (alt != null) {
+        pd['name'] = alt.name;
+        pd['type_line'] = alt.typeLine ?? pd['type_line'];
+        pd['oracle_text'] = alt.oracleText ?? pd['oracle_text'];
+        pd['flavor_text'] = alt.flavorText ?? pd['flavor_text'];
+        pd['mana_cost'] = alt.manaCost ?? pd['mana_cost'];
+        pd['power'] = alt.power ?? pd['power'];
+        pd['toughness'] = alt.toughness ?? pd['toughness'];
+        pd['loyalty'] = alt.loyalty ?? pd['loyalty'];
+      }
+    }
 
     await setUsed(
       CardUsedPrintDataCompanion(
@@ -976,7 +1112,12 @@ class PrintDataDao extends DatabaseAccessor<AppDatabase>
         toughness: Value(pd['toughness'] as String?),
         loyalty: Value(pd['loyalty'] as String?),
         colors: Value(pd['colors'] as String?),
-        colorIdentity: Value(pd['color_identity'] as String?),
+        // A land starts from the colours Proxyshop would give its frame;
+        // the user can change it in the card editor.
+        colorIdentity: Value(
+          (pd['land_color_identity'] as String?) ??
+              (pd['color_identity'] as String?),
+        ),
         keywords: Value(pd['keywords'] as String?),
         layout: Value(pd['layout'] as String?),
         setCode: Value(setCode),
@@ -986,6 +1127,20 @@ class PrintDataDao extends DatabaseAccessor<AppDatabase>
         // artist is intentionally omitted — only artwork selection sets it
       ),
     );
+  }
+
+  /// The print-data source the card text should come from, or null for
+  /// Scryfall's own.
+  Future<String?> _preferredTextSource() async {
+    final rows = await db.customSelect(
+      "SELECT value FROM app_settings WHERE key = 'card_text_source'",
+    ).get();
+    final value = rows.isEmpty ? null : rows.first.data['value'] as String?;
+    return switch (value) {
+      GlobalSettingsDao.textSourceMagicVille => sourceMagicVille,
+      GlobalSettingsDao.textSourceSmfCorp => sourceSmfCorp,
+      _ => null,
+    };
   }
 }
 
@@ -1068,6 +1223,92 @@ class GlobalSettingsDao {
 
   Future<void> setGridColumnsLandscape(int? columns) async {
     await setAppSetting('grid_columns_landscape', columns?.toString() ?? '');
+  }
+
+  /// Whether auto-selection passes over Universes Beyond printings when the
+  /// card has any other printing. Off by default.
+  Future<bool> getAvoidUniversesBeyond() async {
+    return await getAppSetting('avoid_universes_beyond') == '1';
+  }
+
+  Future<void> setAvoidUniversesBeyond(bool avoid) async {
+    await setAppSetting('avoid_universes_beyond', avoid ? '1' : '0');
+  }
+
+  /// Universes Beyond sets exempt from [getAvoidUniversesBeyond]: their
+  /// printings rank like regular ones. Lower-case set codes.
+  Future<List<String>> getAllowedUniversesBeyondSets() async {
+    final raw = await getAppSetting('allowed_universes_beyond_sets');
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      return (jsonDecode(raw) as List<dynamic>).cast<String>();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> setAllowedUniversesBeyondSets(List<String> setCodes) async {
+    await setAppSetting(
+      'allowed_universes_beyond_sets',
+      jsonEncode(setCodes.map((c) => c.toLowerCase()).toList()),
+    );
+  }
+
+  static const textSourceScryfall = 'scryfall';
+  static const textSourceMagicVille = 'magicville';
+  static const textSourceSmfCorp = 'smfcorp';
+
+  /// Where the card text copied into the used print data comes from when both
+  /// are available: Scryfall (default) or the MagicVille reading.
+  Future<String> getCardTextSource() async {
+    return await getAppSetting('card_text_source') ?? textSourceScryfall;
+  }
+
+  Future<void> setCardTextSource(String source) async {
+    await setAppSetting('card_text_source', source);
+  }
+
+  /// Whether Fetch Data reads SMF Corp even when it is not the chosen text
+  /// source, so its readings are offered as a choice. Off by default: two
+  /// WebView page loads per card.
+  Future<bool> getReadSmfCorp() async {
+    return await getAppSetting('read_smfcorp') == '1';
+  }
+
+  Future<void> setReadSmfCorp(bool read) async {
+    await setAppSetting('read_smfcorp', read ? '1' : '0');
+  }
+
+  /// Fetch Data reads SMF Corp when asked to, or when it is the text source.
+  Future<bool> shouldReadSmfCorp() async {
+    if (await getReadSmfCorp()) return true;
+    return await getCardTextSource() == textSourceSmfCorp;
+  }
+
+  /// Every print-data post-processing rule, as the export applies them.
+  /// Each rule keeps its own setter so Settings can change one at a time.
+  Future<PrintDataPostProcessing> getPrintDataPostProcessing() async {
+    return PrintDataPostProcessing(typeLineStyle: await getTypeLineStyle());
+  }
+
+  /// How exported type lines are styled; both rules default to "as printed".
+  Future<TypeLineStyle> getTypeLineStyle() async {
+    final results = await Future.wait([
+      getAppSetting('type_line_type_separator'),
+      getAppSetting('type_line_subtype_separator'),
+    ]);
+    return TypeLineStyle(
+      typeSeparator: TypeSeparatorStyle.fromKey(results[0]),
+      subtypeSeparator: SubtypeSeparatorStyle.fromKey(results[1]),
+    );
+  }
+
+  Future<void> setTypeLineStyle(TypeLineStyle style) async {
+    await setAppSetting('type_line_type_separator', style.typeSeparator.key);
+    await setAppSetting(
+      'type_line_subtype_separator',
+      style.subtypeSeparator.key,
+    );
   }
 
   /// Last-used export format: 'zip' (default) or 'folder'.
@@ -1289,10 +1530,10 @@ class GlobalSettingsDao {
         'INSERT OR IGNORE INTO card_print_data'
         ' (card_id, content_hash, lang, name, flavor_name, mana_cost, type_line,'
         '  oracle_text, flavor_text, power, toughness, loyalty, colors,'
-        '  color_identity, keywords, layout)'
+        '  color_identity, land_color_identity, keywords, layout)'
         ' SELECT ?, content_hash, lang, name, flavor_name, mana_cost, type_line,'
         '  oracle_text, flavor_text, power, toughness, loyalty, colors,'
-        '  color_identity, keywords, layout'
+        '  color_identity, land_color_identity, keywords, layout'
         ' FROM card_print_data WHERE card_id = ?',
         [newCardId, basicCardId],
       );

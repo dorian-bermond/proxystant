@@ -50,8 +50,19 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _setOrderMeta = const VerificationMeta(
+    'setOrder',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, name, createdAt, frame];
+  late final GeneratedColumn<String> setOrder = GeneratedColumn<String>(
+    'set_order',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, createdAt, frame, setOrder];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -89,6 +100,12 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
         frame.isAcceptableOrUnknown(data['frame']!, _frameMeta),
       );
     }
+    if (data.containsKey('set_order')) {
+      context.handle(
+        _setOrderMeta,
+        setOrder.isAcceptableOrUnknown(data['set_order']!, _setOrderMeta),
+      );
+    }
     return context;
   }
 
@@ -114,6 +131,10 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
         DriftSqlType.string,
         data['${effectivePrefix}frame'],
       ),
+      setOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}set_order'],
+      ),
     );
   }
 
@@ -128,11 +149,13 @@ class Project extends DataClass implements Insertable<Project> {
   final String name;
   final DateTime createdAt;
   final String? frame;
+  final String? setOrder;
   const Project({
     required this.id,
     required this.name,
     required this.createdAt,
     this.frame,
+    this.setOrder,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -142,6 +165,9 @@ class Project extends DataClass implements Insertable<Project> {
     map['created_at'] = Variable<DateTime>(createdAt);
     if (!nullToAbsent || frame != null) {
       map['frame'] = Variable<String>(frame);
+    }
+    if (!nullToAbsent || setOrder != null) {
+      map['set_order'] = Variable<String>(setOrder);
     }
     return map;
   }
@@ -154,6 +180,9 @@ class Project extends DataClass implements Insertable<Project> {
       frame: frame == null && nullToAbsent
           ? const Value.absent()
           : Value(frame),
+      setOrder: setOrder == null && nullToAbsent
+          ? const Value.absent()
+          : Value(setOrder),
     );
   }
 
@@ -167,6 +196,7 @@ class Project extends DataClass implements Insertable<Project> {
       name: serializer.fromJson<String>(json['name']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       frame: serializer.fromJson<String?>(json['frame']),
+      setOrder: serializer.fromJson<String?>(json['setOrder']),
     );
   }
   @override
@@ -177,6 +207,7 @@ class Project extends DataClass implements Insertable<Project> {
       'name': serializer.toJson<String>(name),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'frame': serializer.toJson<String?>(frame),
+      'setOrder': serializer.toJson<String?>(setOrder),
     };
   }
 
@@ -185,11 +216,13 @@ class Project extends DataClass implements Insertable<Project> {
     String? name,
     DateTime? createdAt,
     Value<String?> frame = const Value.absent(),
+    Value<String?> setOrder = const Value.absent(),
   }) => Project(
     id: id ?? this.id,
     name: name ?? this.name,
     createdAt: createdAt ?? this.createdAt,
     frame: frame.present ? frame.value : this.frame,
+    setOrder: setOrder.present ? setOrder.value : this.setOrder,
   );
   Project copyWithCompanion(ProjectsCompanion data) {
     return Project(
@@ -197,6 +230,7 @@ class Project extends DataClass implements Insertable<Project> {
       name: data.name.present ? data.name.value : this.name,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       frame: data.frame.present ? data.frame.value : this.frame,
+      setOrder: data.setOrder.present ? data.setOrder.value : this.setOrder,
     );
   }
 
@@ -206,13 +240,14 @@ class Project extends DataClass implements Insertable<Project> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('createdAt: $createdAt, ')
-          ..write('frame: $frame')
+          ..write('frame: $frame, ')
+          ..write('setOrder: $setOrder')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, createdAt, frame);
+  int get hashCode => Object.hash(id, name, createdAt, frame, setOrder);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -220,7 +255,8 @@ class Project extends DataClass implements Insertable<Project> {
           other.id == this.id &&
           other.name == this.name &&
           other.createdAt == this.createdAt &&
-          other.frame == this.frame);
+          other.frame == this.frame &&
+          other.setOrder == this.setOrder);
 }
 
 class ProjectsCompanion extends UpdateCompanion<Project> {
@@ -228,17 +264,20 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
   final Value<String> name;
   final Value<DateTime> createdAt;
   final Value<String?> frame;
+  final Value<String?> setOrder;
   const ProjectsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.frame = const Value.absent(),
+    this.setOrder = const Value.absent(),
   });
   ProjectsCompanion.insert({
     this.id = const Value.absent(),
     required String name,
     required DateTime createdAt,
     this.frame = const Value.absent(),
+    this.setOrder = const Value.absent(),
   }) : name = Value(name),
        createdAt = Value(createdAt);
   static Insertable<Project> custom({
@@ -246,12 +285,14 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     Expression<String>? name,
     Expression<DateTime>? createdAt,
     Expression<String>? frame,
+    Expression<String>? setOrder,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (createdAt != null) 'created_at': createdAt,
       if (frame != null) 'frame': frame,
+      if (setOrder != null) 'set_order': setOrder,
     });
   }
 
@@ -260,12 +301,14 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     Value<String>? name,
     Value<DateTime>? createdAt,
     Value<String?>? frame,
+    Value<String?>? setOrder,
   }) {
     return ProjectsCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       createdAt: createdAt ?? this.createdAt,
       frame: frame ?? this.frame,
+      setOrder: setOrder ?? this.setOrder,
     );
   }
 
@@ -284,6 +327,9 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     if (frame.present) {
       map['frame'] = Variable<String>(frame.value);
     }
+    if (setOrder.present) {
+      map['set_order'] = Variable<String>(setOrder.value);
+    }
     return map;
   }
 
@@ -293,7 +339,8 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('createdAt: $createdAt, ')
-          ..write('frame: $frame')
+          ..write('frame: $frame, ')
+          ..write('setOrder: $setOrder')
           ..write(')'))
         .toString();
   }
@@ -766,6 +813,33 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, Card> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _importSetNameHintMeta = const VerificationMeta(
+    'importSetNameHint',
+  );
+  @override
+  late final GeneratedColumn<String> importSetNameHint =
+      GeneratedColumn<String>(
+        'import_set_name_hint',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _localArtPendingMeta = const VerificationMeta(
+    'localArtPending',
+  );
+  @override
+  late final GeneratedColumn<bool> localArtPending = GeneratedColumn<bool>(
+    'local_art_pending',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("local_art_pending" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -789,6 +863,8 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, Card> {
     faceIndex,
     importSetHint,
     importCnHint,
+    importSetNameHint,
+    localArtPending,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -970,6 +1046,24 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, Card> {
         ),
       );
     }
+    if (data.containsKey('import_set_name_hint')) {
+      context.handle(
+        _importSetNameHintMeta,
+        importSetNameHint.isAcceptableOrUnknown(
+          data['import_set_name_hint']!,
+          _importSetNameHintMeta,
+        ),
+      );
+    }
+    if (data.containsKey('local_art_pending')) {
+      context.handle(
+        _localArtPendingMeta,
+        localArtPending.isAcceptableOrUnknown(
+          data['local_art_pending']!,
+          _localArtPendingMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1063,6 +1157,14 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, Card> {
         DriftSqlType.string,
         data['${effectivePrefix}import_cn_hint'],
       ),
+      importSetNameHint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}import_set_name_hint'],
+      ),
+      localArtPending: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}local_art_pending'],
+      )!,
     );
   }
 
@@ -1094,6 +1196,8 @@ class Card extends DataClass implements Insertable<Card> {
   final int? faceIndex;
   final String? importSetHint;
   final String? importCnHint;
+  final String? importSetNameHint;
+  final bool localArtPending;
   const Card({
     required this.id,
     required this.projectId,
@@ -1116,6 +1220,8 @@ class Card extends DataClass implements Insertable<Card> {
     this.faceIndex,
     this.importSetHint,
     this.importCnHint,
+    this.importSetNameHint,
+    required this.localArtPending,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1173,6 +1279,10 @@ class Card extends DataClass implements Insertable<Card> {
     if (!nullToAbsent || importCnHint != null) {
       map['import_cn_hint'] = Variable<String>(importCnHint);
     }
+    if (!nullToAbsent || importSetNameHint != null) {
+      map['import_set_name_hint'] = Variable<String>(importSetNameHint);
+    }
+    map['local_art_pending'] = Variable<bool>(localArtPending);
     return map;
   }
 
@@ -1229,6 +1339,10 @@ class Card extends DataClass implements Insertable<Card> {
       importCnHint: importCnHint == null && nullToAbsent
           ? const Value.absent()
           : Value(importCnHint),
+      importSetNameHint: importSetNameHint == null && nullToAbsent
+          ? const Value.absent()
+          : Value(importSetNameHint),
+      localArtPending: Value(localArtPending),
     );
   }
 
@@ -1263,6 +1377,10 @@ class Card extends DataClass implements Insertable<Card> {
       faceIndex: serializer.fromJson<int?>(json['faceIndex']),
       importSetHint: serializer.fromJson<String?>(json['importSetHint']),
       importCnHint: serializer.fromJson<String?>(json['importCnHint']),
+      importSetNameHint: serializer.fromJson<String?>(
+        json['importSetNameHint'],
+      ),
+      localArtPending: serializer.fromJson<bool>(json['localArtPending']),
     );
   }
   @override
@@ -1292,6 +1410,8 @@ class Card extends DataClass implements Insertable<Card> {
       'faceIndex': serializer.toJson<int?>(faceIndex),
       'importSetHint': serializer.toJson<String?>(importSetHint),
       'importCnHint': serializer.toJson<String?>(importCnHint),
+      'importSetNameHint': serializer.toJson<String?>(importSetNameHint),
+      'localArtPending': serializer.toJson<bool>(localArtPending),
     };
   }
 
@@ -1317,6 +1437,8 @@ class Card extends DataClass implements Insertable<Card> {
     Value<int?> faceIndex = const Value.absent(),
     Value<String?> importSetHint = const Value.absent(),
     Value<String?> importCnHint = const Value.absent(),
+    Value<String?> importSetNameHint = const Value.absent(),
+    bool? localArtPending,
   }) => Card(
     id: id ?? this.id,
     projectId: projectId ?? this.projectId,
@@ -1353,6 +1475,10 @@ class Card extends DataClass implements Insertable<Card> {
         ? importSetHint.value
         : this.importSetHint,
     importCnHint: importCnHint.present ? importCnHint.value : this.importCnHint,
+    importSetNameHint: importSetNameHint.present
+        ? importSetNameHint.value
+        : this.importSetNameHint,
+    localArtPending: localArtPending ?? this.localArtPending,
   );
   Card copyWithCompanion(CardsCompanion data) {
     return Card(
@@ -1405,6 +1531,12 @@ class Card extends DataClass implements Insertable<Card> {
       importCnHint: data.importCnHint.present
           ? data.importCnHint.value
           : this.importCnHint,
+      importSetNameHint: data.importSetNameHint.present
+          ? data.importSetNameHint.value
+          : this.importSetNameHint,
+      localArtPending: data.localArtPending.present
+          ? data.localArtPending.value
+          : this.localArtPending,
     );
   }
 
@@ -1431,7 +1563,9 @@ class Card extends DataClass implements Insertable<Card> {
           ..write('dfcSiblingId: $dfcSiblingId, ')
           ..write('faceIndex: $faceIndex, ')
           ..write('importSetHint: $importSetHint, ')
-          ..write('importCnHint: $importCnHint')
+          ..write('importCnHint: $importCnHint, ')
+          ..write('importSetNameHint: $importSetNameHint, ')
+          ..write('localArtPending: $localArtPending')
           ..write(')'))
         .toString();
   }
@@ -1459,6 +1593,8 @@ class Card extends DataClass implements Insertable<Card> {
     faceIndex,
     importSetHint,
     importCnHint,
+    importSetNameHint,
+    localArtPending,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -1484,7 +1620,9 @@ class Card extends DataClass implements Insertable<Card> {
           other.dfcSiblingId == this.dfcSiblingId &&
           other.faceIndex == this.faceIndex &&
           other.importSetHint == this.importSetHint &&
-          other.importCnHint == this.importCnHint);
+          other.importCnHint == this.importCnHint &&
+          other.importSetNameHint == this.importSetNameHint &&
+          other.localArtPending == this.localArtPending);
 }
 
 class CardsCompanion extends UpdateCompanion<Card> {
@@ -1509,6 +1647,8 @@ class CardsCompanion extends UpdateCompanion<Card> {
   final Value<int?> faceIndex;
   final Value<String?> importSetHint;
   final Value<String?> importCnHint;
+  final Value<String?> importSetNameHint;
+  final Value<bool> localArtPending;
   const CardsCompanion({
     this.id = const Value.absent(),
     this.projectId = const Value.absent(),
@@ -1531,6 +1671,8 @@ class CardsCompanion extends UpdateCompanion<Card> {
     this.faceIndex = const Value.absent(),
     this.importSetHint = const Value.absent(),
     this.importCnHint = const Value.absent(),
+    this.importSetNameHint = const Value.absent(),
+    this.localArtPending = const Value.absent(),
   });
   CardsCompanion.insert({
     this.id = const Value.absent(),
@@ -1554,6 +1696,8 @@ class CardsCompanion extends UpdateCompanion<Card> {
     this.faceIndex = const Value.absent(),
     this.importSetHint = const Value.absent(),
     this.importCnHint = const Value.absent(),
+    this.importSetNameHint = const Value.absent(),
+    this.localArtPending = const Value.absent(),
   }) : projectId = Value(projectId),
        name = Value(name),
        normalizedName = Value(normalizedName);
@@ -1579,6 +1723,8 @@ class CardsCompanion extends UpdateCompanion<Card> {
     Expression<int>? faceIndex,
     Expression<String>? importSetHint,
     Expression<String>? importCnHint,
+    Expression<String>? importSetNameHint,
+    Expression<bool>? localArtPending,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1606,6 +1752,8 @@ class CardsCompanion extends UpdateCompanion<Card> {
       if (faceIndex != null) 'face_index': faceIndex,
       if (importSetHint != null) 'import_set_hint': importSetHint,
       if (importCnHint != null) 'import_cn_hint': importCnHint,
+      if (importSetNameHint != null) 'import_set_name_hint': importSetNameHint,
+      if (localArtPending != null) 'local_art_pending': localArtPending,
     });
   }
 
@@ -1631,6 +1779,8 @@ class CardsCompanion extends UpdateCompanion<Card> {
     Value<int?>? faceIndex,
     Value<String?>? importSetHint,
     Value<String?>? importCnHint,
+    Value<String?>? importSetNameHint,
+    Value<bool>? localArtPending,
   }) {
     return CardsCompanion(
       id: id ?? this.id,
@@ -1655,6 +1805,8 @@ class CardsCompanion extends UpdateCompanion<Card> {
       faceIndex: faceIndex ?? this.faceIndex,
       importSetHint: importSetHint ?? this.importSetHint,
       importCnHint: importCnHint ?? this.importCnHint,
+      importSetNameHint: importSetNameHint ?? this.importSetNameHint,
+      localArtPending: localArtPending ?? this.localArtPending,
     );
   }
 
@@ -1730,6 +1882,12 @@ class CardsCompanion extends UpdateCompanion<Card> {
     if (importCnHint.present) {
       map['import_cn_hint'] = Variable<String>(importCnHint.value);
     }
+    if (importSetNameHint.present) {
+      map['import_set_name_hint'] = Variable<String>(importSetNameHint.value);
+    }
+    if (localArtPending.present) {
+      map['local_art_pending'] = Variable<bool>(localArtPending.value);
+    }
     return map;
   }
 
@@ -1756,7 +1914,9 @@ class CardsCompanion extends UpdateCompanion<Card> {
           ..write('dfcSiblingId: $dfcSiblingId, ')
           ..write('faceIndex: $faceIndex, ')
           ..write('importSetHint: $importSetHint, ')
-          ..write('importCnHint: $importCnHint')
+          ..write('importCnHint: $importCnHint, ')
+          ..write('importSetNameHint: $importSetNameHint, ')
+          ..write('localArtPending: $localArtPending')
           ..write(')'))
         .toString();
   }
@@ -3490,6 +3650,20 @@ class $CardDiscoveredPrintingsTable extends CardDiscoveredPrintings
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _isUniversesBeyondMeta = const VerificationMeta(
+    'isUniversesBeyond',
+  );
+  @override
+  late final GeneratedColumn<bool> isUniversesBeyond = GeneratedColumn<bool>(
+    'is_universes_beyond',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_universes_beyond" IN (0, 1))',
+    ),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3502,6 +3676,7 @@ class $CardDiscoveredPrintingsTable extends CardDiscoveredPrintings
     printDataId,
     collectorNumber,
     rarity,
+    isUniversesBeyond,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3588,6 +3763,15 @@ class $CardDiscoveredPrintingsTable extends CardDiscoveredPrintings
         rarity.isAcceptableOrUnknown(data['rarity']!, _rarityMeta),
       );
     }
+    if (data.containsKey('is_universes_beyond')) {
+      context.handle(
+        _isUniversesBeyondMeta,
+        isUniversesBeyond.isAcceptableOrUnknown(
+          data['is_universes_beyond']!,
+          _isUniversesBeyondMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3637,6 +3821,10 @@ class $CardDiscoveredPrintingsTable extends CardDiscoveredPrintings
         DriftSqlType.string,
         data['${effectivePrefix}rarity'],
       ),
+      isUniversesBeyond: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_universes_beyond'],
+      ),
     );
   }
 
@@ -3658,6 +3846,7 @@ class CardDiscoveredPrinting extends DataClass
   final int? printDataId;
   final String? collectorNumber;
   final String? rarity;
+  final bool? isUniversesBeyond;
   const CardDiscoveredPrinting({
     required this.id,
     required this.cardId,
@@ -3669,6 +3858,7 @@ class CardDiscoveredPrinting extends DataClass
     this.printDataId,
     this.collectorNumber,
     this.rarity,
+    this.isUniversesBeyond,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3690,6 +3880,9 @@ class CardDiscoveredPrinting extends DataClass
     }
     if (!nullToAbsent || rarity != null) {
       map['rarity'] = Variable<String>(rarity);
+    }
+    if (!nullToAbsent || isUniversesBeyond != null) {
+      map['is_universes_beyond'] = Variable<bool>(isUniversesBeyond);
     }
     return map;
   }
@@ -3714,6 +3907,9 @@ class CardDiscoveredPrinting extends DataClass
       rarity: rarity == null && nullToAbsent
           ? const Value.absent()
           : Value(rarity),
+      isUniversesBeyond: isUniversesBeyond == null && nullToAbsent
+          ? const Value.absent()
+          : Value(isUniversesBeyond),
     );
   }
 
@@ -3733,6 +3929,7 @@ class CardDiscoveredPrinting extends DataClass
       printDataId: serializer.fromJson<int?>(json['printDataId']),
       collectorNumber: serializer.fromJson<String?>(json['collectorNumber']),
       rarity: serializer.fromJson<String?>(json['rarity']),
+      isUniversesBeyond: serializer.fromJson<bool?>(json['isUniversesBeyond']),
     );
   }
   @override
@@ -3749,6 +3946,7 @@ class CardDiscoveredPrinting extends DataClass
       'printDataId': serializer.toJson<int?>(printDataId),
       'collectorNumber': serializer.toJson<String?>(collectorNumber),
       'rarity': serializer.toJson<String?>(rarity),
+      'isUniversesBeyond': serializer.toJson<bool?>(isUniversesBeyond),
     };
   }
 
@@ -3763,6 +3961,7 @@ class CardDiscoveredPrinting extends DataClass
     Value<int?> printDataId = const Value.absent(),
     Value<String?> collectorNumber = const Value.absent(),
     Value<String?> rarity = const Value.absent(),
+    Value<bool?> isUniversesBeyond = const Value.absent(),
   }) => CardDiscoveredPrinting(
     id: id ?? this.id,
     cardId: cardId ?? this.cardId,
@@ -3776,6 +3975,9 @@ class CardDiscoveredPrinting extends DataClass
         ? collectorNumber.value
         : this.collectorNumber,
     rarity: rarity.present ? rarity.value : this.rarity,
+    isUniversesBeyond: isUniversesBeyond.present
+        ? isUniversesBeyond.value
+        : this.isUniversesBeyond,
   );
   CardDiscoveredPrinting copyWithCompanion(
     CardDiscoveredPrintingsCompanion data,
@@ -3797,6 +3999,9 @@ class CardDiscoveredPrinting extends DataClass
           ? data.collectorNumber.value
           : this.collectorNumber,
       rarity: data.rarity.present ? data.rarity.value : this.rarity,
+      isUniversesBeyond: data.isUniversesBeyond.present
+          ? data.isUniversesBeyond.value
+          : this.isUniversesBeyond,
     );
   }
 
@@ -3812,7 +4017,8 @@ class CardDiscoveredPrinting extends DataClass
           ..write('artists: $artists, ')
           ..write('printDataId: $printDataId, ')
           ..write('collectorNumber: $collectorNumber, ')
-          ..write('rarity: $rarity')
+          ..write('rarity: $rarity, ')
+          ..write('isUniversesBeyond: $isUniversesBeyond')
           ..write(')'))
         .toString();
   }
@@ -3829,6 +4035,7 @@ class CardDiscoveredPrinting extends DataClass
     printDataId,
     collectorNumber,
     rarity,
+    isUniversesBeyond,
   );
   @override
   bool operator ==(Object other) =>
@@ -3843,7 +4050,8 @@ class CardDiscoveredPrinting extends DataClass
           other.artists == this.artists &&
           other.printDataId == this.printDataId &&
           other.collectorNumber == this.collectorNumber &&
-          other.rarity == this.rarity);
+          other.rarity == this.rarity &&
+          other.isUniversesBeyond == this.isUniversesBeyond);
 }
 
 class CardDiscoveredPrintingsCompanion
@@ -3858,6 +4066,7 @@ class CardDiscoveredPrintingsCompanion
   final Value<int?> printDataId;
   final Value<String?> collectorNumber;
   final Value<String?> rarity;
+  final Value<bool?> isUniversesBeyond;
   const CardDiscoveredPrintingsCompanion({
     this.id = const Value.absent(),
     this.cardId = const Value.absent(),
@@ -3869,6 +4078,7 @@ class CardDiscoveredPrintingsCompanion
     this.printDataId = const Value.absent(),
     this.collectorNumber = const Value.absent(),
     this.rarity = const Value.absent(),
+    this.isUniversesBeyond = const Value.absent(),
   });
   CardDiscoveredPrintingsCompanion.insert({
     this.id = const Value.absent(),
@@ -3881,6 +4091,7 @@ class CardDiscoveredPrintingsCompanion
     this.printDataId = const Value.absent(),
     this.collectorNumber = const Value.absent(),
     this.rarity = const Value.absent(),
+    this.isUniversesBeyond = const Value.absent(),
   }) : cardId = Value(cardId),
        setCode = Value(setCode),
        lang = Value(lang),
@@ -3897,6 +4108,7 @@ class CardDiscoveredPrintingsCompanion
     Expression<int>? printDataId,
     Expression<String>? collectorNumber,
     Expression<String>? rarity,
+    Expression<bool>? isUniversesBeyond,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3909,6 +4121,7 @@ class CardDiscoveredPrintingsCompanion
       if (printDataId != null) 'print_data_id': printDataId,
       if (collectorNumber != null) 'collector_number': collectorNumber,
       if (rarity != null) 'rarity': rarity,
+      if (isUniversesBeyond != null) 'is_universes_beyond': isUniversesBeyond,
     });
   }
 
@@ -3923,6 +4136,7 @@ class CardDiscoveredPrintingsCompanion
     Value<int?>? printDataId,
     Value<String?>? collectorNumber,
     Value<String?>? rarity,
+    Value<bool?>? isUniversesBeyond,
   }) {
     return CardDiscoveredPrintingsCompanion(
       id: id ?? this.id,
@@ -3935,6 +4149,7 @@ class CardDiscoveredPrintingsCompanion
       printDataId: printDataId ?? this.printDataId,
       collectorNumber: collectorNumber ?? this.collectorNumber,
       rarity: rarity ?? this.rarity,
+      isUniversesBeyond: isUniversesBeyond ?? this.isUniversesBeyond,
     );
   }
 
@@ -3971,6 +4186,9 @@ class CardDiscoveredPrintingsCompanion
     if (rarity.present) {
       map['rarity'] = Variable<String>(rarity.value);
     }
+    if (isUniversesBeyond.present) {
+      map['is_universes_beyond'] = Variable<bool>(isUniversesBeyond.value);
+    }
     return map;
   }
 
@@ -3986,7 +4204,8 @@ class CardDiscoveredPrintingsCompanion
           ..write('artists: $artists, ')
           ..write('printDataId: $printDataId, ')
           ..write('collectorNumber: $collectorNumber, ')
-          ..write('rarity: $rarity')
+          ..write('rarity: $rarity, ')
+          ..write('isUniversesBeyond: $isUniversesBeyond')
           ..write(')'))
         .toString();
   }
@@ -4155,6 +4374,18 @@ class $CardPrintDataTable extends CardPrintData
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _landColorIdentityMeta = const VerificationMeta(
+    'landColorIdentity',
+  );
+  @override
+  late final GeneratedColumn<String> landColorIdentity =
+      GeneratedColumn<String>(
+        'land_color_identity',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _keywordsMeta = const VerificationMeta(
     'keywords',
   );
@@ -4170,6 +4401,15 @@ class $CardPrintDataTable extends CardPrintData
   @override
   late final GeneratedColumn<String> layout = GeneratedColumn<String>(
     'layout',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
     aliasedName,
     true,
     type: DriftSqlType.string,
@@ -4192,8 +4432,10 @@ class $CardPrintDataTable extends CardPrintData
     loyalty,
     colors,
     colorIdentity,
+    landColorIdentity,
     keywords,
     layout,
+    source,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4308,6 +4550,15 @@ class $CardPrintDataTable extends CardPrintData
         ),
       );
     }
+    if (data.containsKey('land_color_identity')) {
+      context.handle(
+        _landColorIdentityMeta,
+        landColorIdentity.isAcceptableOrUnknown(
+          data['land_color_identity']!,
+          _landColorIdentityMeta,
+        ),
+      );
+    }
     if (data.containsKey('keywords')) {
       context.handle(
         _keywordsMeta,
@@ -4318,6 +4569,12 @@ class $CardPrintDataTable extends CardPrintData
       context.handle(
         _layoutMeta,
         layout.isAcceptableOrUnknown(data['layout']!, _layoutMeta),
+      );
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
       );
     }
     return context;
@@ -4389,6 +4646,10 @@ class $CardPrintDataTable extends CardPrintData
         DriftSqlType.string,
         data['${effectivePrefix}color_identity'],
       ),
+      landColorIdentity: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}land_color_identity'],
+      ),
       keywords: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}keywords'],
@@ -4396,6 +4657,10 @@ class $CardPrintDataTable extends CardPrintData
       layout: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}layout'],
+      ),
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
       ),
     );
   }
@@ -4422,8 +4687,10 @@ class PrintData extends DataClass implements Insertable<PrintData> {
   final String? loyalty;
   final String? colors;
   final String? colorIdentity;
+  final String? landColorIdentity;
   final String? keywords;
   final String? layout;
+  final String? source;
   const PrintData({
     required this.id,
     required this.cardId,
@@ -4440,8 +4707,10 @@ class PrintData extends DataClass implements Insertable<PrintData> {
     this.loyalty,
     this.colors,
     this.colorIdentity,
+    this.landColorIdentity,
     this.keywords,
     this.layout,
+    this.source,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4481,11 +4750,17 @@ class PrintData extends DataClass implements Insertable<PrintData> {
     if (!nullToAbsent || colorIdentity != null) {
       map['color_identity'] = Variable<String>(colorIdentity);
     }
+    if (!nullToAbsent || landColorIdentity != null) {
+      map['land_color_identity'] = Variable<String>(landColorIdentity);
+    }
     if (!nullToAbsent || keywords != null) {
       map['keywords'] = Variable<String>(keywords);
     }
     if (!nullToAbsent || layout != null) {
       map['layout'] = Variable<String>(layout);
+    }
+    if (!nullToAbsent || source != null) {
+      map['source'] = Variable<String>(source);
     }
     return map;
   }
@@ -4527,12 +4802,18 @@ class PrintData extends DataClass implements Insertable<PrintData> {
       colorIdentity: colorIdentity == null && nullToAbsent
           ? const Value.absent()
           : Value(colorIdentity),
+      landColorIdentity: landColorIdentity == null && nullToAbsent
+          ? const Value.absent()
+          : Value(landColorIdentity),
       keywords: keywords == null && nullToAbsent
           ? const Value.absent()
           : Value(keywords),
       layout: layout == null && nullToAbsent
           ? const Value.absent()
           : Value(layout),
+      source: source == null && nullToAbsent
+          ? const Value.absent()
+          : Value(source),
     );
   }
 
@@ -4557,8 +4838,12 @@ class PrintData extends DataClass implements Insertable<PrintData> {
       loyalty: serializer.fromJson<String?>(json['loyalty']),
       colors: serializer.fromJson<String?>(json['colors']),
       colorIdentity: serializer.fromJson<String?>(json['colorIdentity']),
+      landColorIdentity: serializer.fromJson<String?>(
+        json['landColorIdentity'],
+      ),
       keywords: serializer.fromJson<String?>(json['keywords']),
       layout: serializer.fromJson<String?>(json['layout']),
+      source: serializer.fromJson<String?>(json['source']),
     );
   }
   @override
@@ -4580,8 +4865,10 @@ class PrintData extends DataClass implements Insertable<PrintData> {
       'loyalty': serializer.toJson<String?>(loyalty),
       'colors': serializer.toJson<String?>(colors),
       'colorIdentity': serializer.toJson<String?>(colorIdentity),
+      'landColorIdentity': serializer.toJson<String?>(landColorIdentity),
       'keywords': serializer.toJson<String?>(keywords),
       'layout': serializer.toJson<String?>(layout),
+      'source': serializer.toJson<String?>(source),
     };
   }
 
@@ -4601,8 +4888,10 @@ class PrintData extends DataClass implements Insertable<PrintData> {
     Value<String?> loyalty = const Value.absent(),
     Value<String?> colors = const Value.absent(),
     Value<String?> colorIdentity = const Value.absent(),
+    Value<String?> landColorIdentity = const Value.absent(),
     Value<String?> keywords = const Value.absent(),
     Value<String?> layout = const Value.absent(),
+    Value<String?> source = const Value.absent(),
   }) => PrintData(
     id: id ?? this.id,
     cardId: cardId ?? this.cardId,
@@ -4621,8 +4910,12 @@ class PrintData extends DataClass implements Insertable<PrintData> {
     colorIdentity: colorIdentity.present
         ? colorIdentity.value
         : this.colorIdentity,
+    landColorIdentity: landColorIdentity.present
+        ? landColorIdentity.value
+        : this.landColorIdentity,
     keywords: keywords.present ? keywords.value : this.keywords,
     layout: layout.present ? layout.value : this.layout,
+    source: source.present ? source.value : this.source,
   );
   PrintData copyWithCompanion(CardPrintDataCompanion data) {
     return PrintData(
@@ -4651,8 +4944,12 @@ class PrintData extends DataClass implements Insertable<PrintData> {
       colorIdentity: data.colorIdentity.present
           ? data.colorIdentity.value
           : this.colorIdentity,
+      landColorIdentity: data.landColorIdentity.present
+          ? data.landColorIdentity.value
+          : this.landColorIdentity,
       keywords: data.keywords.present ? data.keywords.value : this.keywords,
       layout: data.layout.present ? data.layout.value : this.layout,
+      source: data.source.present ? data.source.value : this.source,
     );
   }
 
@@ -4674,8 +4971,10 @@ class PrintData extends DataClass implements Insertable<PrintData> {
           ..write('loyalty: $loyalty, ')
           ..write('colors: $colors, ')
           ..write('colorIdentity: $colorIdentity, ')
+          ..write('landColorIdentity: $landColorIdentity, ')
           ..write('keywords: $keywords, ')
-          ..write('layout: $layout')
+          ..write('layout: $layout, ')
+          ..write('source: $source')
           ..write(')'))
         .toString();
   }
@@ -4697,8 +4996,10 @@ class PrintData extends DataClass implements Insertable<PrintData> {
     loyalty,
     colors,
     colorIdentity,
+    landColorIdentity,
     keywords,
     layout,
+    source,
   );
   @override
   bool operator ==(Object other) =>
@@ -4719,8 +5020,10 @@ class PrintData extends DataClass implements Insertable<PrintData> {
           other.loyalty == this.loyalty &&
           other.colors == this.colors &&
           other.colorIdentity == this.colorIdentity &&
+          other.landColorIdentity == this.landColorIdentity &&
           other.keywords == this.keywords &&
-          other.layout == this.layout);
+          other.layout == this.layout &&
+          other.source == this.source);
 }
 
 class CardPrintDataCompanion extends UpdateCompanion<PrintData> {
@@ -4739,8 +5042,10 @@ class CardPrintDataCompanion extends UpdateCompanion<PrintData> {
   final Value<String?> loyalty;
   final Value<String?> colors;
   final Value<String?> colorIdentity;
+  final Value<String?> landColorIdentity;
   final Value<String?> keywords;
   final Value<String?> layout;
+  final Value<String?> source;
   const CardPrintDataCompanion({
     this.id = const Value.absent(),
     this.cardId = const Value.absent(),
@@ -4757,8 +5062,10 @@ class CardPrintDataCompanion extends UpdateCompanion<PrintData> {
     this.loyalty = const Value.absent(),
     this.colors = const Value.absent(),
     this.colorIdentity = const Value.absent(),
+    this.landColorIdentity = const Value.absent(),
     this.keywords = const Value.absent(),
     this.layout = const Value.absent(),
+    this.source = const Value.absent(),
   });
   CardPrintDataCompanion.insert({
     this.id = const Value.absent(),
@@ -4776,8 +5083,10 @@ class CardPrintDataCompanion extends UpdateCompanion<PrintData> {
     this.loyalty = const Value.absent(),
     this.colors = const Value.absent(),
     this.colorIdentity = const Value.absent(),
+    this.landColorIdentity = const Value.absent(),
     this.keywords = const Value.absent(),
     this.layout = const Value.absent(),
+    this.source = const Value.absent(),
   }) : cardId = Value(cardId),
        contentHash = Value(contentHash),
        lang = Value(lang),
@@ -4798,8 +5107,10 @@ class CardPrintDataCompanion extends UpdateCompanion<PrintData> {
     Expression<String>? loyalty,
     Expression<String>? colors,
     Expression<String>? colorIdentity,
+    Expression<String>? landColorIdentity,
     Expression<String>? keywords,
     Expression<String>? layout,
+    Expression<String>? source,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4817,8 +5128,10 @@ class CardPrintDataCompanion extends UpdateCompanion<PrintData> {
       if (loyalty != null) 'loyalty': loyalty,
       if (colors != null) 'colors': colors,
       if (colorIdentity != null) 'color_identity': colorIdentity,
+      if (landColorIdentity != null) 'land_color_identity': landColorIdentity,
       if (keywords != null) 'keywords': keywords,
       if (layout != null) 'layout': layout,
+      if (source != null) 'source': source,
     });
   }
 
@@ -4838,8 +5151,10 @@ class CardPrintDataCompanion extends UpdateCompanion<PrintData> {
     Value<String?>? loyalty,
     Value<String?>? colors,
     Value<String?>? colorIdentity,
+    Value<String?>? landColorIdentity,
     Value<String?>? keywords,
     Value<String?>? layout,
+    Value<String?>? source,
   }) {
     return CardPrintDataCompanion(
       id: id ?? this.id,
@@ -4857,8 +5172,10 @@ class CardPrintDataCompanion extends UpdateCompanion<PrintData> {
       loyalty: loyalty ?? this.loyalty,
       colors: colors ?? this.colors,
       colorIdentity: colorIdentity ?? this.colorIdentity,
+      landColorIdentity: landColorIdentity ?? this.landColorIdentity,
       keywords: keywords ?? this.keywords,
       layout: layout ?? this.layout,
+      source: source ?? this.source,
     );
   }
 
@@ -4910,11 +5227,17 @@ class CardPrintDataCompanion extends UpdateCompanion<PrintData> {
     if (colorIdentity.present) {
       map['color_identity'] = Variable<String>(colorIdentity.value);
     }
+    if (landColorIdentity.present) {
+      map['land_color_identity'] = Variable<String>(landColorIdentity.value);
+    }
     if (keywords.present) {
       map['keywords'] = Variable<String>(keywords.value);
     }
     if (layout.present) {
       map['layout'] = Variable<String>(layout.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
     }
     return map;
   }
@@ -4937,8 +5260,10 @@ class CardPrintDataCompanion extends UpdateCompanion<PrintData> {
           ..write('loyalty: $loyalty, ')
           ..write('colors: $colors, ')
           ..write('colorIdentity: $colorIdentity, ')
+          ..write('landColorIdentity: $landColorIdentity, ')
           ..write('keywords: $keywords, ')
-          ..write('layout: $layout')
+          ..write('layout: $layout, ')
+          ..write('source: $source')
           ..write(')'))
         .toString();
   }
@@ -6091,6 +6416,7 @@ typedef $$ProjectsTableCreateCompanionBuilder =
       required String name,
       required DateTime createdAt,
       Value<String?> frame,
+      Value<String?> setOrder,
     });
 typedef $$ProjectsTableUpdateCompanionBuilder =
     ProjectsCompanion Function({
@@ -6098,6 +6424,7 @@ typedef $$ProjectsTableUpdateCompanionBuilder =
       Value<String> name,
       Value<DateTime> createdAt,
       Value<String?> frame,
+      Value<String?> setOrder,
     });
 
 class $$ProjectsTableFilterComposer
@@ -6126,6 +6453,11 @@ class $$ProjectsTableFilterComposer
 
   ColumnFilters<String> get frame => $composableBuilder(
     column: $table.frame,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get setOrder => $composableBuilder(
+    column: $table.setOrder,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -6158,6 +6490,11 @@ class $$ProjectsTableOrderingComposer
     column: $table.frame,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get setOrder => $composableBuilder(
+    column: $table.setOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ProjectsTableAnnotationComposer
@@ -6180,6 +6517,9 @@ class $$ProjectsTableAnnotationComposer
 
   GeneratedColumn<String> get frame =>
       $composableBuilder(column: $table.frame, builder: (column) => column);
+
+  GeneratedColumn<String> get setOrder =>
+      $composableBuilder(column: $table.setOrder, builder: (column) => column);
 }
 
 class $$ProjectsTableTableManager
@@ -6214,11 +6554,13 @@ class $$ProjectsTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<String?> frame = const Value.absent(),
+                Value<String?> setOrder = const Value.absent(),
               }) => ProjectsCompanion(
                 id: id,
                 name: name,
                 createdAt: createdAt,
                 frame: frame,
+                setOrder: setOrder,
               ),
           createCompanionCallback:
               ({
@@ -6226,11 +6568,13 @@ class $$ProjectsTableTableManager
                 required String name,
                 required DateTime createdAt,
                 Value<String?> frame = const Value.absent(),
+                Value<String?> setOrder = const Value.absent(),
               }) => ProjectsCompanion.insert(
                 id: id,
                 name: name,
                 createdAt: createdAt,
                 frame: frame,
+                setOrder: setOrder,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -6424,6 +6768,8 @@ typedef $$CardsTableCreateCompanionBuilder =
       Value<int?> faceIndex,
       Value<String?> importSetHint,
       Value<String?> importCnHint,
+      Value<String?> importSetNameHint,
+      Value<bool> localArtPending,
     });
 typedef $$CardsTableUpdateCompanionBuilder =
     CardsCompanion Function({
@@ -6448,6 +6794,8 @@ typedef $$CardsTableUpdateCompanionBuilder =
       Value<int?> faceIndex,
       Value<String?> importSetHint,
       Value<String?> importCnHint,
+      Value<String?> importSetNameHint,
+      Value<bool> localArtPending,
     });
 
 class $$CardsTableFilterComposer extends Composer<_$AppDatabase, $CardsTable> {
@@ -6560,6 +6908,16 @@ class $$CardsTableFilterComposer extends Composer<_$AppDatabase, $CardsTable> {
 
   ColumnFilters<String> get importCnHint => $composableBuilder(
     column: $table.importCnHint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get importSetNameHint => $composableBuilder(
+    column: $table.importSetNameHint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get localArtPending => $composableBuilder(
+    column: $table.localArtPending,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -6677,6 +7035,16 @@ class $$CardsTableOrderingComposer
     column: $table.importCnHint,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get importSetNameHint => $composableBuilder(
+    column: $table.importSetNameHint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get localArtPending => $composableBuilder(
+    column: $table.localArtPending,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CardsTableAnnotationComposer
@@ -6778,6 +7146,16 @@ class $$CardsTableAnnotationComposer
     column: $table.importCnHint,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get importSetNameHint => $composableBuilder(
+    column: $table.importSetNameHint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get localArtPending => $composableBuilder(
+    column: $table.localArtPending,
+    builder: (column) => column,
+  );
 }
 
 class $$CardsTableTableManager
@@ -6829,6 +7207,8 @@ class $$CardsTableTableManager
                 Value<int?> faceIndex = const Value.absent(),
                 Value<String?> importSetHint = const Value.absent(),
                 Value<String?> importCnHint = const Value.absent(),
+                Value<String?> importSetNameHint = const Value.absent(),
+                Value<bool> localArtPending = const Value.absent(),
               }) => CardsCompanion(
                 id: id,
                 projectId: projectId,
@@ -6851,6 +7231,8 @@ class $$CardsTableTableManager
                 faceIndex: faceIndex,
                 importSetHint: importSetHint,
                 importCnHint: importCnHint,
+                importSetNameHint: importSetNameHint,
+                localArtPending: localArtPending,
               ),
           createCompanionCallback:
               ({
@@ -6875,6 +7257,8 @@ class $$CardsTableTableManager
                 Value<int?> faceIndex = const Value.absent(),
                 Value<String?> importSetHint = const Value.absent(),
                 Value<String?> importCnHint = const Value.absent(),
+                Value<String?> importSetNameHint = const Value.absent(),
+                Value<bool> localArtPending = const Value.absent(),
               }) => CardsCompanion.insert(
                 id: id,
                 projectId: projectId,
@@ -6897,6 +7281,8 @@ class $$CardsTableTableManager
                 faceIndex: faceIndex,
                 importSetHint: importSetHint,
                 importCnHint: importCnHint,
+                importSetNameHint: importSetNameHint,
+                localArtPending: localArtPending,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -7744,6 +8130,7 @@ typedef $$CardDiscoveredPrintingsTableCreateCompanionBuilder =
       Value<int?> printDataId,
       Value<String?> collectorNumber,
       Value<String?> rarity,
+      Value<bool?> isUniversesBeyond,
     });
 typedef $$CardDiscoveredPrintingsTableUpdateCompanionBuilder =
     CardDiscoveredPrintingsCompanion Function({
@@ -7757,6 +8144,7 @@ typedef $$CardDiscoveredPrintingsTableUpdateCompanionBuilder =
       Value<int?> printDataId,
       Value<String?> collectorNumber,
       Value<String?> rarity,
+      Value<bool?> isUniversesBeyond,
     });
 
 class $$CardDiscoveredPrintingsTableFilterComposer
@@ -7815,6 +8203,11 @@ class $$CardDiscoveredPrintingsTableFilterComposer
 
   ColumnFilters<String> get rarity => $composableBuilder(
     column: $table.rarity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isUniversesBeyond => $composableBuilder(
+    column: $table.isUniversesBeyond,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -7877,6 +8270,11 @@ class $$CardDiscoveredPrintingsTableOrderingComposer
     column: $table.rarity,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get isUniversesBeyond => $composableBuilder(
+    column: $table.isUniversesBeyond,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CardDiscoveredPrintingsTableAnnotationComposer
@@ -7923,6 +8321,11 @@ class $$CardDiscoveredPrintingsTableAnnotationComposer
 
   GeneratedColumn<String> get rarity =>
       $composableBuilder(column: $table.rarity, builder: (column) => column);
+
+  GeneratedColumn<bool> get isUniversesBeyond => $composableBuilder(
+    column: $table.isUniversesBeyond,
+    builder: (column) => column,
+  );
 }
 
 class $$CardDiscoveredPrintingsTableTableManager
@@ -7981,6 +8384,7 @@ class $$CardDiscoveredPrintingsTableTableManager
                 Value<int?> printDataId = const Value.absent(),
                 Value<String?> collectorNumber = const Value.absent(),
                 Value<String?> rarity = const Value.absent(),
+                Value<bool?> isUniversesBeyond = const Value.absent(),
               }) => CardDiscoveredPrintingsCompanion(
                 id: id,
                 cardId: cardId,
@@ -7992,6 +8396,7 @@ class $$CardDiscoveredPrintingsTableTableManager
                 printDataId: printDataId,
                 collectorNumber: collectorNumber,
                 rarity: rarity,
+                isUniversesBeyond: isUniversesBeyond,
               ),
           createCompanionCallback:
               ({
@@ -8005,6 +8410,7 @@ class $$CardDiscoveredPrintingsTableTableManager
                 Value<int?> printDataId = const Value.absent(),
                 Value<String?> collectorNumber = const Value.absent(),
                 Value<String?> rarity = const Value.absent(),
+                Value<bool?> isUniversesBeyond = const Value.absent(),
               }) => CardDiscoveredPrintingsCompanion.insert(
                 id: id,
                 cardId: cardId,
@@ -8016,6 +8422,7 @@ class $$CardDiscoveredPrintingsTableTableManager
                 printDataId: printDataId,
                 collectorNumber: collectorNumber,
                 rarity: rarity,
+                isUniversesBeyond: isUniversesBeyond,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -8063,8 +8470,10 @@ typedef $$CardPrintDataTableCreateCompanionBuilder =
       Value<String?> loyalty,
       Value<String?> colors,
       Value<String?> colorIdentity,
+      Value<String?> landColorIdentity,
       Value<String?> keywords,
       Value<String?> layout,
+      Value<String?> source,
     });
 typedef $$CardPrintDataTableUpdateCompanionBuilder =
     CardPrintDataCompanion Function({
@@ -8083,8 +8492,10 @@ typedef $$CardPrintDataTableUpdateCompanionBuilder =
       Value<String?> loyalty,
       Value<String?> colors,
       Value<String?> colorIdentity,
+      Value<String?> landColorIdentity,
       Value<String?> keywords,
       Value<String?> layout,
+      Value<String?> source,
     });
 
 class $$CardPrintDataTableFilterComposer
@@ -8171,6 +8582,11 @@ class $$CardPrintDataTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get landColorIdentity => $composableBuilder(
+    column: $table.landColorIdentity,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get keywords => $composableBuilder(
     column: $table.keywords,
     builder: (column) => ColumnFilters(column),
@@ -8178,6 +8594,11 @@ class $$CardPrintDataTableFilterComposer
 
   ColumnFilters<String> get layout => $composableBuilder(
     column: $table.layout,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -8266,6 +8687,11 @@ class $$CardPrintDataTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get landColorIdentity => $composableBuilder(
+    column: $table.landColorIdentity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get keywords => $composableBuilder(
     column: $table.keywords,
     builder: (column) => ColumnOrderings(column),
@@ -8273,6 +8699,11 @@ class $$CardPrintDataTableOrderingComposer
 
   ColumnOrderings<String> get layout => $composableBuilder(
     column: $table.layout,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -8341,11 +8772,19 @@ class $$CardPrintDataTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get landColorIdentity => $composableBuilder(
+    column: $table.landColorIdentity,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get keywords =>
       $composableBuilder(column: $table.keywords, builder: (column) => column);
 
   GeneratedColumn<String> get layout =>
       $composableBuilder(column: $table.layout, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
 }
 
 class $$CardPrintDataTableTableManager
@@ -8394,8 +8833,10 @@ class $$CardPrintDataTableTableManager
                 Value<String?> loyalty = const Value.absent(),
                 Value<String?> colors = const Value.absent(),
                 Value<String?> colorIdentity = const Value.absent(),
+                Value<String?> landColorIdentity = const Value.absent(),
                 Value<String?> keywords = const Value.absent(),
                 Value<String?> layout = const Value.absent(),
+                Value<String?> source = const Value.absent(),
               }) => CardPrintDataCompanion(
                 id: id,
                 cardId: cardId,
@@ -8412,8 +8853,10 @@ class $$CardPrintDataTableTableManager
                 loyalty: loyalty,
                 colors: colors,
                 colorIdentity: colorIdentity,
+                landColorIdentity: landColorIdentity,
                 keywords: keywords,
                 layout: layout,
+                source: source,
               ),
           createCompanionCallback:
               ({
@@ -8432,8 +8875,10 @@ class $$CardPrintDataTableTableManager
                 Value<String?> loyalty = const Value.absent(),
                 Value<String?> colors = const Value.absent(),
                 Value<String?> colorIdentity = const Value.absent(),
+                Value<String?> landColorIdentity = const Value.absent(),
                 Value<String?> keywords = const Value.absent(),
                 Value<String?> layout = const Value.absent(),
+                Value<String?> source = const Value.absent(),
               }) => CardPrintDataCompanion.insert(
                 id: id,
                 cardId: cardId,
@@ -8450,8 +8895,10 @@ class $$CardPrintDataTableTableManager
                 loyalty: loyalty,
                 colors: colors,
                 colorIdentity: colorIdentity,
+                landColorIdentity: landColorIdentity,
                 keywords: keywords,
                 layout: layout,
+                source: source,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))

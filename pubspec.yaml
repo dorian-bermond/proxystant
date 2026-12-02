@@ -96,6 +96,8 @@ flutter:
     # Bundled so the update check can read the running app's version without
     # duplicating it in a Dart constant.
     - pubspec.yaml
+    # Language flags shown in front of Print Data choices (flagcdn.com, public domain).
+    - assets/flags/
     - assets/templates/Gavin/Retro/
     - assets/templates/Investigamer/Colorshifted/
     - assets/templates/Investigamer/Crimson Fang/

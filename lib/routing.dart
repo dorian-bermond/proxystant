@@ -10,17 +10,18 @@ import 'features/project_home/card_detail_screen.dart';
 import 'features/project_home/export_screen.dart';
 import 'features/project_home/artwork_fullscreen_screen.dart';
 import 'features/project_home/frame_selection_screen.dart';
+import 'features/project_home/set_order_screen.dart';
 
 GoRouter buildRouter() {
   return GoRouter(
     routes: [
       GoRoute(
         path: '/',
-        builder: (_, __) => const ProjectsListScreen(),
+        builder: (_, _) => const ProjectsListScreen(),
         routes: [
           GoRoute(
             path: 'projects/create',
-            builder: (_, __) => const CreateProjectScreen(),
+            builder: (_, _) => const CreateProjectScreen(),
           ),
           GoRoute(
             path: '/projects/:projectId/edit',
@@ -97,11 +98,17 @@ GoRouter buildRouter() {
                   projectId: int.parse(state.pathParameters['projectId']!),
                 ),
               ),
+              GoRoute(
+                path: 'set-order',
+                builder: (_, state) => SetOrderScreen(
+                  projectId: int.parse(state.pathParameters['projectId']!),
+                ),
+              ),
             ],
           ),
           GoRoute(
             path: 'settings',
-            builder: (_, __) => const SettingsScreen(),
+            builder: (_, _) => const SettingsScreen(),
           ),
         ],
       ),

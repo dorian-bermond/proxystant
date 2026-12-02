@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import 'cloudflare_session.dart';
+import 'magicville_card_parser.dart';
 import 'magicville_parser.dart';
 
 /// Thrown when Cloudflare refused the request instead of MagicVille answering.
@@ -264,6 +265,24 @@ class MagicVilleClient {
       // else (timeout, challenge) stays retryable.
       if (e.message.contains('404')) _missingRefs.add(ref);
       rethrow;
+    }
+  }
+
+  final _cardParser = MagicVilleCardParser();
+  final _cardCache = <String, MagicVilleCardReading?>{};
+
+  /// The card page of [ref]: French and English name, type line and rules
+  /// text. Null when the page has no card panel. Never throws.
+  Future<MagicVilleCardReading?> tryFetchCard({required String ref}) async {
+    if (_cardCache.containsKey(ref)) return _cardCache[ref];
+    try {
+      final htmlText = await _getHtml(Uri.parse('${_base}carte?ref=$ref'));
+      final reading = _cardParser.parse(htmlText, ref: ref);
+      _cardCache[ref] = reading;
+      return reading;
+    } catch (e) {
+      debugPrint('MV card page $ref failed: $e');
+      return null;
     }
   }
 

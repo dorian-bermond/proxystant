@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -15,7 +14,9 @@ import '../../core/grid_layout.dart';
 import '../../core/template_registry.dart';
 import '../../core/thumb_path.dart';
 import 'frame_fullscreen_page.dart';
+import 'widgets/set_icon.dart';
 import '../../data/db/app_database.dart' as db;
+import '../../data/db/daos.dart' show PrintDataDao;
 import '../../data/models/provider_id.dart';
 import '../../providers/providers.dart';
 import '../../services/discard_service.dart';
@@ -194,6 +195,12 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
   Future<void> _showRefreshDialog(db.Card card) async {
     bool showLogs = _showLogsDuringRefresh;
     bool scryfallFallback = true;
+    bool queryMagicVille = true;
+    // Defaults to what Settings would do, so an untouched dialog behaves
+    // like a project-wide fetch.
+    bool querySmfCorp =
+        await ref.read(globalSettingsDaoProvider).shouldReadSmfCorp();
+    if (!mounted) return;
 
     final isToken =
         card.layout == 'token' || card.layout == 'emblem';
@@ -216,6 +223,28 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                     'Display a live log view during refresh',
                   ),
                 ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: queryMagicVille,
+                  onChanged: (v) =>
+                      setLocal(() => queryMagicVille = v ?? false),
+                  title: const Text('Query MagicVille'),
+                  subtitle: const Text(
+                    'Artworks and the French/English card text',
+                  ),
+                ),
+                if (!isToken)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: querySmfCorp,
+                    onChanged: (v) =>
+                        setLocal(() => querySmfCorp = v ?? false),
+                    title: const Text('Query SMF Corp'),
+                    subtitle: const Text(
+                      'Printed French text and flavor for the selected '
+                      'edition; two page loads',
+                    ),
+                  ),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: scryfallFallback,
@@ -265,6 +294,8 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                 projectId: widget.projectId,
                 cardId: widget.cardId,
                 useScryfallFallback: scryfallFallback,
+                queryMagicVille: queryMagicVille,
+                querySmfCorp: querySmfCorp,
               ),
         );
         break;
@@ -278,6 +309,8 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                 projectId: widget.projectId,
                 cardId: widget.cardId,
                 useScryfallFallback: scryfallFallback,
+                queryMagicVille: queryMagicVille,
+                querySmfCorp: querySmfCorp,
               ),
         );
         break;
@@ -934,7 +967,14 @@ class _ExtensionsTabState extends ConsumerState<_ExtensionsTab> {
                                 (lang) => CheckedPopupMenuItem(
                                   value: lang,
                                   checked: _langFilter.contains(lang),
-                                  child: Text(_langLabel(lang)),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      _LangFlag(lang),
+                                      const SizedBox(width: 6),
+                                      Text(_langLabel(lang)),
+                                    ],
+                                  ),
                                 ),
                               )
                               .toList(),
@@ -973,11 +1013,27 @@ class _ExtensionsTabState extends ConsumerState<_ExtensionsTab> {
                         final langsForSet = flavorBySetLang[setCode];
                         final orderedLangs = entry.langs.toList()..sort();
 
-                        final subtitle = orderedLangs.map((l) {
-                          final hasFlavor = langsForSet != null &&
-                              (langsForSet[l]?.isNotEmpty ?? false);
-                          return hasFlavor ? _langLabel(l) : '${_langLabel(l)}*';
-                        }).join('  ');
+                        // One flag per language; a trailing asterisk marks a
+                        // language with no flavor text for this set.
+                        final subtitle = Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              for (final l in orderedLangs)
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _LangFlag(l),
+                                    if (!(langsForSet?[l]?.isNotEmpty ?? false))
+                                      const Text('*'),
+                                  ],
+                                ),
+                            ],
+                          ),
+                        );
 
                         final title = _setTitle(
                           entry.setName,
@@ -990,7 +1046,7 @@ class _ExtensionsTabState extends ConsumerState<_ExtensionsTab> {
                           child: ExpansionTile(
                             title: Row(
                               children: [
-                                _SetIcon(setCode),
+                                SetIcon(setCode),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
@@ -1014,7 +1070,7 @@ class _ExtensionsTabState extends ConsumerState<_ExtensionsTab> {
                                   ),
                               ],
                             ),
-                            subtitle: Text(subtitle),
+                            subtitle: subtitle,
                             children: [
                               for (final lang in orderedLangs) ...[
                                 Padding(
@@ -1026,11 +1082,18 @@ class _ExtensionsTabState extends ConsumerState<_ExtensionsTab> {
                                   ),
                                   child: Align(
                                     alignment: Alignment.centerLeft,
-                                    child: Text(
-                                      _langLabel(lang),
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.titleSmall,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        _LangFlag(lang),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          _langLabel(lang),
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.titleSmall,
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -1195,13 +1258,8 @@ class _ExtensionsTabState extends ConsumerState<_ExtensionsTab> {
     );
   }
 
-  String _langLabel(String lang) {
-    switch (lang.toLowerCase()) {
-      case 'en': return '🇺🇸';
-      case 'fr': return '🇫🇷';
-      default: return lang.toUpperCase();
-    }
-  }
+  /// The language code as text; the flag itself is drawn by [_LangFlag].
+  String _langLabel(String lang) => lang.toUpperCase();
 
   Color _langGroupColor(int group, BuildContext context) {
     switch (group) {
@@ -1718,7 +1776,7 @@ class _PrintDataTabState extends ConsumerState<_PrintDataTab> {
     _toughnessCtrl.text = pd.toughness ?? '';
     _loyaltyCtrl.text = pd.loyalty ?? '';
     _colorsCtrl.text = pd.colors ?? '';
-    _colorIdentityCtrl.text = pd.colorIdentity ?? '';
+    _colorIdentityCtrl.text = pd.landColorIdentity ?? pd.colorIdentity ?? '';
     _keywordsCtrl.text = pd.keywords ?? '';
     setState(() {
       _lang = pd.lang;
@@ -1769,8 +1827,13 @@ class _PrintDataTabState extends ConsumerState<_PrintDataTab> {
                     spacing: 6,
                     runSpacing: 4,
                     children: printDatas.map((pd) {
+                      final sourceLabel = switch (pd.source) {
+                        PrintDataDao.sourceMagicVille => ' · MagicVille',
+                        PrintDataDao.sourceSmfCorp => ' · SMF Corp',
+                        _ => '',
+                      };
                       final label =
-                          '${pd.lang.toUpperCase()} · ${pd.name}';
+                          '${pd.lang.toUpperCase()} · ${pd.name}$sourceLabel';
                       return ActionChip(
                         label: Text(
                           label,
@@ -1829,7 +1892,7 @@ class _PrintDataTabState extends ConsumerState<_PrintDataTab> {
                                     ),
                                   ),
                                   const SizedBox(width: 8),
-                                  _SetIcon(e.key),
+                                  SetIcon(e.key),
                                 ],
                               ),
                             );
@@ -1849,10 +1912,7 @@ class _PrintDataTabState extends ConsumerState<_PrintDataTab> {
                   label: 'Name',
                   ctrl: _nameCtrl,
                   onChanged: (_) => _scheduleSave(),
-                  availableValues: printDatas
-                      .map((p) => p.name)
-                      .toSet()
-                      .toList(),
+                  availableValues: _optionsFrom(printDatas, (p) => p.name),
                   onPickValue: (v) {
                     _nameCtrl.text = v;
                     _scheduleSave();
@@ -1862,11 +1922,7 @@ class _PrintDataTabState extends ConsumerState<_PrintDataTab> {
                   label: 'Flavor name',
                   ctrl: _flavorNameCtrl,
                   onChanged: (_) => _scheduleSave(),
-                  availableValues: printDatas
-                      .map((p) => p.flavorName)
-                      .whereType<String>()
-                      .toSet()
-                      .toList(),
+                  availableValues: _optionsFrom(printDatas, (p) => p.flavorName),
                   onPickValue: (v) {
                     _flavorNameCtrl.text = v;
                     _scheduleSave();
@@ -1876,11 +1932,7 @@ class _PrintDataTabState extends ConsumerState<_PrintDataTab> {
                   label: 'Mana cost',
                   ctrl: _manaCostCtrl,
                   onChanged: (_) => _scheduleSave(),
-                  availableValues: printDatas
-                      .map((p) => p.manaCost)
-                      .whereType<String>()
-                      .toSet()
-                      .toList(),
+                  availableValues: _optionsFrom(printDatas, (p) => p.manaCost),
                   onPickValue: (v) {
                     _manaCostCtrl.text = v;
                     _scheduleSave();
@@ -1890,11 +1942,7 @@ class _PrintDataTabState extends ConsumerState<_PrintDataTab> {
                   label: 'Type line',
                   ctrl: _typeLineCtrl,
                   onChanged: (_) => _scheduleSave(),
-                  availableValues: printDatas
-                      .map((p) => p.typeLine)
-                      .whereType<String>()
-                      .toSet()
-                      .toList(),
+                  availableValues: _optionsFrom(printDatas, (p) => p.typeLine),
                   onPickValue: (v) {
                     _typeLineCtrl.text = v;
                     _scheduleSave();
@@ -1905,11 +1953,7 @@ class _PrintDataTabState extends ConsumerState<_PrintDataTab> {
                   ctrl: _oracleTextCtrl,
                   onChanged: (_) => _scheduleSave(),
                   maxLines: 5,
-                  availableValues: printDatas
-                      .map((p) => p.oracleText)
-                      .whereType<String>()
-                      .toSet()
-                      .toList(),
+                  availableValues: _optionsFrom(printDatas, (p) => p.oracleText),
                   onPickValue: (v) {
                     _oracleTextCtrl.text = v;
                     _scheduleSave();
@@ -1920,11 +1964,7 @@ class _PrintDataTabState extends ConsumerState<_PrintDataTab> {
                   ctrl: _flavorTextCtrl,
                   onChanged: (_) => _scheduleSave(),
                   maxLines: 4,
-                  availableValues: printDatas
-                      .map((p) => p.flavorText)
-                      .whereType<String>()
-                      .toSet()
-                      .toList(),
+                  availableValues: _optionsFrom(printDatas, (p) => p.flavorText),
                   onPickValue: (v) {
                     _flavorTextCtrl.text = v;
                     _scheduleSave();
@@ -1937,11 +1977,7 @@ class _PrintDataTabState extends ConsumerState<_PrintDataTab> {
                         label: 'Power',
                         ctrl: _powerCtrl,
                         onChanged: (_) => _scheduleSave(),
-                        availableValues: printDatas
-                            .map((p) => p.power)
-                            .whereType<String>()
-                            .toSet()
-                            .toList(),
+                        availableValues: _optionsFrom(printDatas, (p) => p.power),
                         onPickValue: (v) {
                           _powerCtrl.text = v;
                           _scheduleSave();
@@ -1954,11 +1990,7 @@ class _PrintDataTabState extends ConsumerState<_PrintDataTab> {
                         label: 'Toughness',
                         ctrl: _toughnessCtrl,
                         onChanged: (_) => _scheduleSave(),
-                        availableValues: printDatas
-                            .map((p) => p.toughness)
-                            .whereType<String>()
-                            .toSet()
-                            .toList(),
+                        availableValues: _optionsFrom(printDatas, (p) => p.toughness),
                         onPickValue: (v) {
                           _toughnessCtrl.text = v;
                           _scheduleSave();
@@ -1971,11 +2003,7 @@ class _PrintDataTabState extends ConsumerState<_PrintDataTab> {
                         label: 'Loyalty',
                         ctrl: _loyaltyCtrl,
                         onChanged: (_) => _scheduleSave(),
-                        availableValues: printDatas
-                            .map((p) => p.loyalty)
-                            .whereType<String>()
-                            .toSet()
-                            .toList(),
+                        availableValues: _optionsFrom(printDatas, (p) => p.loyalty),
                         onPickValue: (v) {
                           _loyaltyCtrl.text = v;
                           _scheduleSave();
@@ -1988,13 +2016,7 @@ class _PrintDataTabState extends ConsumerState<_PrintDataTab> {
                   label: 'Artist',
                   ctrl: _artistCtrl,
                   onChanged: (_) => _scheduleSave(),
-                  availableValues: printings
-                      .expand((p) => (p.artists ?? '')
-                          .split(',')
-                          .map((a) => a.trim())
-                          .where((a) => a.isNotEmpty))
-                      .toSet()
-                      .toList(),
+                  availableValues: _artistOptions(printings),
                   onPickValue: (v) {
                     _artistCtrl.text = v;
                     _scheduleSave();
@@ -2004,11 +2026,7 @@ class _PrintDataTabState extends ConsumerState<_PrintDataTab> {
                   label: 'Collector #',
                   ctrl: _collectorNumberCtrl,
                   onChanged: (_) => _scheduleSave(),
-                  availableValues: printings
-                      .map((p) => p.collectorNumber)
-                      .whereType<String>()
-                      .toSet()
-                      .toList(),
+                  availableValues: _optionsFromPrintings(printings, (p) => p.collectorNumber),
                   onPickValue: (v) {
                     _collectorNumberCtrl.text = v;
                     _scheduleSave();
@@ -2018,11 +2036,7 @@ class _PrintDataTabState extends ConsumerState<_PrintDataTab> {
                   label: 'Rarity',
                   ctrl: _rarityCtrl,
                   onChanged: (_) => _scheduleSave(),
-                  availableValues: printings
-                      .map((p) => p.rarity)
-                      .whereType<String>()
-                      .toSet()
-                      .toList(),
+                  availableValues: _optionsFromPrintings(printings, (p) => p.rarity),
                   onPickValue: (v) {
                     _rarityCtrl.text = v;
                     _scheduleSave();
@@ -2043,60 +2057,6 @@ class _PrintDataTabState extends ConsumerState<_PrintDataTab> {
               ],
             );
           },
-        );
-      },
-    );
-  }
-}
-
-/// A set's symbol, tinted to the current text colour.
-///
-/// Holds onto the future rather than calling the service straight from
-/// [FutureBuilder]: the first lookup for a set hits the network, and rebuilding
-/// with a fresh future would drop back to the placeholder each time.
-/// Occupies its box even when there is no icon, so rows stay aligned.
-class _SetIcon extends ConsumerStatefulWidget {
-  static const double size = 20;
-
-  final String setCode;
-  const _SetIcon(this.setCode);
-
-  @override
-  ConsumerState<_SetIcon> createState() => _SetIconState();
-}
-
-class _SetIconState extends ConsumerState<_SetIcon> {
-  late Future<Uint8List?> _bytes;
-
-  @override
-  void initState() {
-    super.initState();
-    _bytes = ref.read(setIconServiceProvider).getIconBytes(widget.setCode);
-  }
-
-  @override
-  void didUpdateWidget(_SetIcon old) {
-    super.didUpdateWidget(old);
-    if (old.setCode != widget.setCode) {
-      _bytes = ref.read(setIconServiceProvider).getIconBytes(widget.setCode);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<Uint8List?>(
-      future: _bytes,
-      builder: (context, snap) {
-        final bytes = snap.data;
-        if (bytes == null) return const SizedBox(width: _SetIcon.size);
-        return SvgPicture.memory(
-          bytes,
-          width: _SetIcon.size,
-          height: _SetIcon.size,
-          colorFilter: ColorFilter.mode(
-            Theme.of(context).colorScheme.onSurface,
-            BlendMode.srcIn,
-          ),
         );
       },
     );
@@ -2134,7 +2094,7 @@ class _EditableField extends StatelessWidget {
   final TextEditingController ctrl;
   final ValueChanged<String> onChanged;
   final int maxLines;
-  final List<String> availableValues;
+  final List<_FieldOption> availableValues;
   final ValueChanged<String> onPickValue;
 
   const _EditableField({
@@ -2166,27 +2126,278 @@ class _EditableField extends StatelessWidget {
           ),
           if (availableValues.isNotEmpty) ...[
             const SizedBox(width: 4),
-            PopupMenuButton<String>(
-              tooltip: 'Pick a value',
-              icon: const Icon(Icons.arrow_drop_down),
-              padding: EdgeInsets.zero,
-              itemBuilder: (_) => availableValues
-                  .map(
-                    (v) => PopupMenuItem(
-                      value: v,
-                      child: Text(
-                        v,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+            // Long texts cannot be told apart in a three-line menu entry, so
+            // multi-line fields open a dialog that shows each candidate whole.
+            if (maxLines > 1)
+              IconButton(
+                tooltip: 'Pick a value',
+                icon: const Icon(Icons.arrow_drop_down),
+                padding: EdgeInsets.zero,
+                onPressed: () async {
+                  final picked = await showDialog<String>(
+                    context: context,
+                    builder: (_) => _LongValuePickerDialog(
+                      title: label,
+                      values: availableValues,
+                      current: ctrl.text,
                     ),
-                  )
-                  .toList(),
-              onSelected: onPickValue,
-            ),
+                  );
+                  if (picked != null) onPickValue(picked);
+                },
+              )
+            else
+              PopupMenuButton<String>(
+                tooltip: 'Pick a value',
+                icon: const Icon(Icons.arrow_drop_down),
+                padding: EdgeInsets.zero,
+                itemBuilder: (_) => availableValues
+                    .map(
+                      (o) => PopupMenuItem(
+                        value: o.value,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _OptionBadges(option: o),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                o.value,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onSelected: onPickValue,
+              ),
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Lets the user choose among long texts (rules, flavor) shown in full, each
+/// on its own card, the one already in the field marked. Returns the chosen
+/// text, or null when dismissed.
+class _LongValuePickerDialog extends StatelessWidget {
+  final String title;
+  final List<_FieldOption> values;
+  final String current;
+
+  const _LongValuePickerDialog({
+    required this.title,
+    required this.values,
+    required this.current,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final currentNorm = current.trim();
+
+    return AlertDialog(
+      title: Text(title),
+      contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      content: SizedBox(
+        width: 560,
+        child: ListView.separated(
+          shrinkWrap: true,
+          itemCount: values.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 8),
+          itemBuilder: (context, i) {
+            final o = values[i];
+            final selected = o.value.trim() == currentNorm;
+            return Material(
+              color: selected ? cs.primaryContainer : cs.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(8),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => Navigator.of(context).pop(o.value),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          _OptionBadges(option: o),
+                          const Spacer(),
+                          if (selected)
+                            Icon(Icons.check, size: 18, color: cs.primary),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        o.value,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(null),
+          child: const Text('Cancel'),
+        ),
+      ],
+    );
+  }
+}
+
+/// One pickable value for a Print Data field, with the languages it was seen
+/// in and the sources it came from (null = Scryfall).
+class _FieldOption {
+  final String value;
+  final List<String> langs = [];
+  final Set<String?> sources = {};
+  _FieldOption(this.value);
+}
+
+List<_FieldOption> _optionsFrom(
+  Iterable<db.PrintData> rows,
+  String? Function(db.PrintData) pick,
+) {
+  final byValue = <String, _FieldOption>{};
+  for (final r in rows) {
+    final v = pick(r);
+    if (v == null || v.isEmpty) continue;
+    final o = byValue.putIfAbsent(v, () => _FieldOption(v));
+    if (!o.langs.contains(r.lang)) o.langs.add(r.lang);
+    o.sources.add(r.source);
+  }
+  return byValue.values.toList();
+}
+
+List<_FieldOption> _optionsFromPrintings(
+  Iterable<db.CardDiscoveredPrinting> rows,
+  String? Function(db.CardDiscoveredPrinting) pick,
+) {
+  final byValue = <String, _FieldOption>{};
+  for (final r in rows) {
+    final v = pick(r);
+    if (v == null || v.isEmpty) continue;
+    final o = byValue.putIfAbsent(v, () => _FieldOption(v));
+    if (!o.langs.contains(r.lang)) o.langs.add(r.lang);
+    o.sources.add(null);
+  }
+  return byValue.values.toList();
+}
+
+List<_FieldOption> _artistOptions(Iterable<db.CardDiscoveredPrinting> rows) {
+  final byValue = <String, _FieldOption>{};
+  for (final r in rows) {
+    for (final a in (r.artists ?? '').split(',')) {
+      final v = a.trim();
+      if (v.isEmpty) continue;
+      final o = byValue.putIfAbsent(v, () => _FieldOption(v));
+      if (!o.langs.contains(r.lang)) o.langs.add(r.lang);
+      o.sources.add(null);
+    }
+  }
+  return byValue.values.toList();
+}
+
+/// The flag of the country whose language [lang] is, as a bundled SVG, with
+/// the language code as tooltip. Phyrexian, and any code without a flag, fall
+/// back to a text badge. Bundled rather than emoji because Windows renders
+/// flag emoji as bare letters.
+class _LangFlag extends StatelessWidget {
+  final String lang;
+  const _LangFlag(this.lang);
+
+  static const _flags = {
+    'en', 'fr', 'de', 'it', 'es', 'pt', 'ja', 'ko', 'ru', 'zhs', 'zht',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final code = lang.toLowerCase();
+    if (!_flags.contains(code)) {
+      return Container(
+        margin: const EdgeInsets.only(right: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+        decoration: BoxDecoration(
+          color: cs.secondaryContainer,
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Text(
+          lang.toUpperCase(),
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            color: cs.onSecondaryContainer,
+          ),
+        ),
+      );
+    }
+    return Tooltip(
+      message: lang.toUpperCase(),
+      child: Container(
+        margin: const EdgeInsets.only(right: 4),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(2),
+          border: Border.all(color: cs.outlineVariant, width: 0.5),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: SvgPicture.asset(
+          'assets/flags/$code.svg',
+          width: 18,
+          height: 12,
+          fit: BoxFit.cover,
+        ),
+      ),
+    );
+  }
+}
+
+/// Language flags and source badges in front of a pickable value: the flags
+/// of the languages it was seen in, then "MV" or "SMF" when the value was
+/// read off those sites.
+class _OptionBadges extends StatelessWidget {
+  final _FieldOption option;
+  const _OptionBadges({required this.option});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    Widget badge(String text, Color bg, Color fg) => Container(
+      margin: const EdgeInsets.only(right: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.5,
+          color: fg,
+        ),
+      ),
+    );
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final lang in option.langs) _LangFlag(lang),
+        for (final src in option.sources)
+          if (src == PrintDataDao.sourceMagicVille)
+            badge('MV', cs.tertiaryContainer, cs.onTertiaryContainer)
+          else if (src == PrintDataDao.sourceSmfCorp)
+            badge('SMF', cs.tertiaryContainer, cs.onTertiaryContainer),
+      ],
     );
   }
 }

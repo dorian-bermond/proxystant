@@ -1,0 +1,602 @@
+[
+ {
+  "name": "Vesuva",
+  "type_line": "Land",
+  "oracle_text": "You may have this land enter tapped as a copy of any land on the battlefield.",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Evolving Wilds",
+  "type_line": "Land",
+  "oracle_text": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Karn's Bastion",
+  "type_line": "Land",
+  "oracle_text": "{T}: Add {C}.\n{4}, {T}: Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Hall of Heliod's Generosity",
+  "type_line": "Legendary Land",
+  "oracle_text": "{T}: Add {C}.\n{1}{W}, {T}: Put target enchantment card from your graveyard on top of your library.",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Academy Ruins",
+  "type_line": "Legendary Land",
+  "oracle_text": "{T}: Add {C}.\n{1}{U}, {T}: Put target artifact card from your graveyard on top of your library.",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Volrath's Stronghold",
+  "type_line": "Legendary Land",
+  "oracle_text": "{T}: Add {C}.\n{1}{B}, {T}: Put target creature card from your graveyard on top of your library.",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Gemstone Caverns",
+  "type_line": "Legendary Land",
+  "oracle_text": "If this card is in your opening hand and you're not the starting player, you may begin the game with Gemstone Caverns on the battlefield with a luck counter on it. If you do, exile a card from your hand.\n{T}: Add {C}. If Gemstone Caverns has a luck counter on it, instead add one mana of any color.",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Glacial Chasm",
+  "type_line": "Land",
+  "oracle_text": "Cumulative upkeep—Pay 2 life. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\nWhen this land enters, sacrifice a land.\nCreatures you control can't attack.\nPrevent all damage that would be dealt to you.",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Ash Barrens",
+  "type_line": "Land",
+  "oracle_text": "{T}: Add {C}.\nBasic landcycling {1} ({1}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Crumbling Vestige",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\nWhen this land enters, add one mana of any color.\n{T}: Add {C}. ({C} represents colorless mana.)",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Blighted Steppe",
+  "type_line": "Land",
+  "oracle_text": "{T}: Add {C}.\n{3}{W}, {T}, Sacrifice this land: You gain 2 life for each creature you control.",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Blighted Cataract",
+  "type_line": "Land",
+  "oracle_text": "{T}: Add {C}.\n{5}{U}, {T}, Sacrifice this land: Draw two cards.",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Blighted Fen",
+  "type_line": "Land",
+  "oracle_text": "{T}: Add {C}.\n{4}{B}, {T}, Sacrifice this land: Target opponent sacrifices a creature of their choice.",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Blighted Gorge",
+  "type_line": "Land",
+  "oracle_text": "{T}: Add {C}.\n{4}{R}, {T}, Sacrifice this land: It deals 2 damage to any target.",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Blighted Woodland",
+  "type_line": "Land",
+  "oracle_text": "{T}: Add {C}.\n{3}{G}, {T}, Sacrifice this land: Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Maze's End",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {C}.\n{3}, {T}, Return this land to its owner's hand: Search your library for a Gate card, put it onto the battlefield, then shuffle. If you control ten or more Gates with different names, you win the game.",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Inventors' Fair",
+  "type_line": "Legendary Land",
+  "oracle_text": "At the beginning of your upkeep, if you control three or more artifacts, you gain 1 life.\n{T}: Add {C}.\n{4}, {T}, Sacrifice Inventors' Fair: Search your library for an artifact card, reveal it, put it into your hand, then shuffle. Activate only if you control three or more artifacts.",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Myriad Landscape",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Search your library for up to two basic land cards that share a land type, put them onto the battlefield tapped, then shuffle.",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Crystal Quarry",
+  "type_line": "Land",
+  "oracle_text": "{T}: Add {C}.\n{5}, {T}: Add {W}{U}{B}{R}{G}.",
+  "proxyshop": "Gold"
+ },
+ {
+  "name": "Demolition Field",
+  "type_line": "Land",
+  "oracle_text": "{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. That land's controller may search their library for a basic land card, put it onto the battlefield, then shuffle. You may search your library for a basic land card, put it onto the battlefield, then shuffle.",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Esper Panorama",
+  "type_line": "Land",
+  "oracle_text": "{T}: Add {C}.\n{1}, {T}, Sacrifice this land: Search your library for a basic Plains, Island, or Swamp card, put it onto the battlefield tapped, then shuffle.",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Grixis Panorama",
+  "type_line": "Land",
+  "oracle_text": "{T}: Add {C}.\n{1}, {T}, Sacrifice this land: Search your library for a basic Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle.",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Jund Panorama",
+  "type_line": "Land",
+  "oracle_text": "{T}: Add {C}.\n{1}, {T}, Sacrifice this land: Search your library for a basic Swamp, Mountain, or Forest card, put it onto the battlefield tapped, then shuffle.",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Naya Panorama",
+  "type_line": "Land",
+  "oracle_text": "{T}: Add {C}.\n{1}, {T}, Sacrifice this land: Search your library for a basic Mountain, Forest, or Plains card, put it onto the battlefield tapped, then shuffle.",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Bant Panorama",
+  "type_line": "Land",
+  "oracle_text": "{T}: Add {C}.\n{1}, {T}, Sacrifice this land: Search your library for a basic Forest, Plains, or Island card, put it onto the battlefield tapped, then shuffle.",
+  "proxyshop": "Land"
+ },
+ {
+  "name": "Castle Ardenvale",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped unless you control a Plains.\n{T}: Add {W}.\n{2}{W}{W}, {T}: Create a 1/1 white Human creature token.",
+  "proxyshop": "W"
+ },
+ {
+  "name": "Castle Vantress",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped unless you control an Island.\n{T}: Add {U}.\n{2}{U}{U}, {T}: Scry 2.",
+  "proxyshop": "U"
+ },
+ {
+  "name": "Castle Locthwain",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped unless you control a Swamp.\n{T}: Add {B}.\n{1}{B}{B}, {T}: Draw a card, then you lose life equal to the number of cards in your hand.",
+  "proxyshop": "B"
+ },
+ {
+  "name": "Castle Embereth",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped unless you control a Mountain.\n{T}: Add {R}.\n{1}{R}{R}, {T}: Creatures you control get +1/+0 until end of turn.",
+  "proxyshop": "R"
+ },
+ {
+  "name": "Castle Garenbrig",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped unless you control a Forest.\n{T}: Add {G}.\n{2}{G}{G}, {T}: Add six {G}. Spend this mana only to cast creature spells or activate abilities of creatures.",
+  "proxyshop": "G"
+ },
+ {
+  "name": "Serra's Sanctum",
+  "type_line": "Legendary Land",
+  "oracle_text": "{T}: Add {W} for each enchantment you control.",
+  "proxyshop": "W"
+ },
+ {
+  "name": "Tolarian Academy",
+  "type_line": "Legendary Land",
+  "oracle_text": "{T}: Add {U} for each artifact you control.",
+  "proxyshop": "U"
+ },
+ {
+  "name": "Cabal Coffers",
+  "type_line": "Land",
+  "oracle_text": "{2}, {T}: Add {B} for each Swamp you control.",
+  "proxyshop": "B"
+ },
+ {
+  "name": "Gaea's Cradle",
+  "type_line": "Legendary Land",
+  "oracle_text": "{T}: Add {G} for each creature you control.",
+  "proxyshop": "G"
+ },
+ {
+  "name": "Idyllic Grange",
+  "type_line": "Land — Plains",
+  "oracle_text": "({T}: Add {W}.)\nThis land enters tapped unless you control three or more other Plains.\nWhen this land enters untapped, put a +1/+1 counter on target creature you control.",
+  "proxyshop": "W"
+ },
+ {
+  "name": "Mystic Sanctuary",
+  "type_line": "Land — Island",
+  "oracle_text": "({T}: Add {U}.)\nThis land enters tapped unless you control three or more other Islands.\nWhen this land enters untapped, you may put target instant or sorcery card from your graveyard on top of your library.",
+  "proxyshop": "U"
+ },
+ {
+  "name": "Witch's Cottage",
+  "type_line": "Land — Swamp",
+  "oracle_text": "({T}: Add {B}.)\nThis land enters tapped unless you control three or more other Swamps.\nWhen this land enters untapped, you may put target creature card from your graveyard on top of your library.",
+  "proxyshop": "B"
+ },
+ {
+  "name": "Dwarven Mine",
+  "type_line": "Land — Mountain",
+  "oracle_text": "({T}: Add {R}.)\nThis land enters tapped unless you control three or more other Mountains.\nWhen this land enters untapped, create a 1/1 red Dwarf creature token.",
+  "proxyshop": "R"
+ },
+ {
+  "name": "Gingerbread Cabin",
+  "type_line": "Land — Forest",
+  "oracle_text": "({T}: Add {G}.)\nThis land enters tapped unless you control three or more other Forests.\nWhen this land enters untapped, create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")",
+  "proxyshop": "G"
+ },
+ {
+  "name": "Axgard Armory",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {W}.\n{1}{R}{R}{W}, {T}, Sacrifice this land: Search your library for an Aura card and/or an Equipment card, reveal them, put them into your hand, then shuffle.",
+  "proxyshop": "W"
+ },
+ {
+  "name": "Surtland Frostpyre",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {R}.\n{2}{U}{U}{R}, {T}, Sacrifice this land: Scry 2. This land deals 2 damage to each creature. Activate only as a sorcery.",
+  "proxyshop": "R"
+ },
+ {
+  "name": "Skemfar Elderhall",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {G}.\n{2}{B}{B}{G}, {T}, Sacrifice this land: Up to one target creature you don't control gets -2/-2 until end of turn. Create two 1/1 green Elf Warrior creature tokens. Activate only as a sorcery.",
+  "proxyshop": "G"
+ },
+ {
+  "name": "Urborg, Tomb of Yawgmoth",
+  "type_line": "Legendary Land",
+  "oracle_text": "Each land is a Swamp in addition to its other land types.",
+  "proxyshop": "B"
+ },
+ {
+  "name": "Yavimaya, Cradle of Growth",
+  "type_line": "Legendary Land",
+  "oracle_text": "Each land is a Forest in addition to its other land types.",
+  "proxyshop": "G"
+ },
+ {
+  "name": "Vivid Meadow",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped with two charge counters on it.\n{T}: Add {W}.\n{T}, Remove a charge counter from this land: Add one mana of any color.",
+  "proxyshop": "W"
+ },
+ {
+  "name": "Vivid Creek",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped with two charge counters on it.\n{T}: Add {U}.\n{T}, Remove a charge counter from this land: Add one mana of any color.",
+  "proxyshop": "U"
+ },
+ {
+  "name": "Vivid Marsh",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped with two charge counters on it.\n{T}: Add {B}.\n{T}, Remove a charge counter from this land: Add one mana of any color.",
+  "proxyshop": "B"
+ },
+ {
+  "name": "Vivid Crag",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped with two charge counters on it.\n{T}: Add {R}.\n{T}, Remove a charge counter from this land: Add one mana of any color.",
+  "proxyshop": "R"
+ },
+ {
+  "name": "Vivid Grove",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped with two charge counters on it.\n{T}: Add {G}.\n{T}, Remove a charge counter from this land: Add one mana of any color.",
+  "proxyshop": "G"
+ },
+ {
+  "name": "Celestial Colonnade",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {W} or {U}.\n{3}{W}{U}: Until end of turn, this land becomes a 4/4 white and blue Elemental creature with flying and vigilance. It's still a land.",
+  "proxyshop": "WU"
+ },
+ {
+  "name": "Creeping Tar Pit",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {U} or {B}.\n{1}{U}{B}: Until end of turn, this land becomes a 3/2 blue and black Elemental creature. It's still a land. It can't be blocked this turn.",
+  "proxyshop": "UB"
+ },
+ {
+  "name": "Lavaclaw Reaches",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {B} or {R}.\n{1}{B}{R}: Until end of turn, this land becomes a 2/2 black and red Elemental creature with \"{X}: This creature gets +X/+0 until end of turn.\" It's still a land.",
+  "proxyshop": "BR"
+ },
+ {
+  "name": "Raging Ravine",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {R} or {G}.\n{2}{R}{G}: Until end of turn, this land becomes a 3/3 red and green Elemental creature with \"Whenever this creature attacks, put a +1/+1 counter on it.\" It's still a land.",
+  "proxyshop": "RG"
+ },
+ {
+  "name": "Stirring Wildwood",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {G} or {W}.\n{1}{G}{W}: Until end of turn, this land becomes a 3/4 green and white Elemental creature with reach. It's still a land.",
+  "proxyshop": "GW"
+ },
+ {
+  "name": "Shambling Vent",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {W} or {B}.\n{1}{W}{B}: Until end of turn, this land becomes a 2/3 white and black Elemental creature with lifelink. It's still a land.",
+  "proxyshop": "WB"
+ },
+ {
+  "name": "Hissing Quagmire",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {B} or {G}.\n{1}{B}{G}: Until end of turn, this land becomes a 2/2 black and green Elemental creature with deathtouch. It's still a land.",
+  "proxyshop": "BG"
+ },
+ {
+  "name": "Lumbering Falls",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {G} or {U}.\n{2}{G}{U}: Until end of turn, this land becomes a 3/3 green and blue Elemental creature with hexproof. It's still a land.",
+  "proxyshop": "GU"
+ },
+ {
+  "name": "Wandering Fumarole",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {U} or {R}.\n{2}{U}{R}: Until end of turn, this land becomes a 1/4 blue and red Elemental creature with \"{0}: Switch this creature's power and toughness until end of turn.\" It's still a land.",
+  "proxyshop": "UR"
+ },
+ {
+  "name": "Needle Spires",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {R} or {W}.\n{2}{R}{W}: Until end of turn, this land becomes a 2/1 red and white Elemental creature with double strike. It's still a land.",
+  "proxyshop": "RW"
+ },
+ {
+  "name": "Hallowed Fountain",
+  "type_line": "Land — Plains Island",
+  "oracle_text": "({T}: Add {W} or {U}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+  "proxyshop": "WU"
+ },
+ {
+  "name": "Watery Grave",
+  "type_line": "Land — Island Swamp",
+  "oracle_text": "({T}: Add {U} or {B}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+  "proxyshop": "UB"
+ },
+ {
+  "name": "Blood Crypt",
+  "type_line": "Land — Swamp Mountain",
+  "oracle_text": "({T}: Add {B} or {R}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+  "proxyshop": "BR"
+ },
+ {
+  "name": "Stomping Ground",
+  "type_line": "Land — Mountain Forest",
+  "oracle_text": "({T}: Add {R} or {G}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+  "proxyshop": "RG"
+ },
+ {
+  "name": "Temple Garden",
+  "type_line": "Land — Forest Plains",
+  "oracle_text": "({T}: Add {G} or {W}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+  "proxyshop": "GW"
+ },
+ {
+  "name": "Godless Shrine",
+  "type_line": "Land — Plains Swamp",
+  "oracle_text": "({T}: Add {W} or {B}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+  "proxyshop": "WB"
+ },
+ {
+  "name": "Overgrown Tomb",
+  "type_line": "Land — Swamp Forest",
+  "oracle_text": "({T}: Add {B} or {G}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+  "proxyshop": "BG"
+ },
+ {
+  "name": "Breeding Pool",
+  "type_line": "Land — Forest Island",
+  "oracle_text": "({T}: Add {G} or {U}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+  "proxyshop": "GU"
+ },
+ {
+  "name": "Steam Vents",
+  "type_line": "Land — Island Mountain",
+  "oracle_text": "({T}: Add {U} or {R}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+  "proxyshop": "UR"
+ },
+ {
+  "name": "Sacred Foundry",
+  "type_line": "Land — Mountain Plains",
+  "oracle_text": "({T}: Add {R} or {W}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+  "proxyshop": "RW"
+ },
+ {
+  "name": "Flooded Strand",
+  "type_line": "Land",
+  "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Plains or Island card, put it onto the battlefield, then shuffle.",
+  "proxyshop": "WU"
+ },
+ {
+  "name": "Polluted Delta",
+  "type_line": "Land",
+  "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for an Island or Swamp card, put it onto the battlefield, then shuffle.",
+  "proxyshop": "UB"
+ },
+ {
+  "name": "Bloodstained Mire",
+  "type_line": "Land",
+  "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle.",
+  "proxyshop": "BR"
+ },
+ {
+  "name": "Wooded Foothills",
+  "type_line": "Land",
+  "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle.",
+  "proxyshop": "RG"
+ },
+ {
+  "name": "Windswept Heath",
+  "type_line": "Land",
+  "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Plains card, put it onto the battlefield, then shuffle.",
+  "proxyshop": "GW"
+ },
+ {
+  "name": "Marsh Flats",
+  "type_line": "Land",
+  "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Plains or Swamp card, put it onto the battlefield, then shuffle.",
+  "proxyshop": "WB"
+ },
+ {
+  "name": "Verdant Catacombs",
+  "type_line": "Land",
+  "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Forest card, put it onto the battlefield, then shuffle.",
+  "proxyshop": "BG"
+ },
+ {
+  "name": "Misty Rainforest",
+  "type_line": "Land",
+  "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Island card, put it onto the battlefield, then shuffle.",
+  "proxyshop": "GU"
+ },
+ {
+  "name": "Scalding Tarn",
+  "type_line": "Land",
+  "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for an Island or Mountain card, put it onto the battlefield, then shuffle.",
+  "proxyshop": "UR"
+ },
+ {
+  "name": "Arid Mesa",
+  "type_line": "Land",
+  "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Plains card, put it onto the battlefield, then shuffle.",
+  "proxyshop": "RW"
+ },
+ {
+  "name": "Arcane Sanctum",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {W}, {U}, or {B}.",
+  "proxyshop": "Gold"
+ },
+ {
+  "name": "Crumbling Necropolis",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {U}, {B}, or {R}.",
+  "proxyshop": "Gold"
+ },
+ {
+  "name": "Savage Lands",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {B}, {R}, or {G}.",
+  "proxyshop": "Gold"
+ },
+ {
+  "name": "Jungle Shrine",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {R}, {G}, or {W}.",
+  "proxyshop": "Gold"
+ },
+ {
+  "name": "Seaside Citadel",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {G}, {W}, or {U}.",
+  "proxyshop": "Gold"
+ },
+ {
+  "name": "Sandsteppe Citadel",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {W}, {B}, or {G}.",
+  "proxyshop": "Gold"
+ },
+ {
+  "name": "Mystic Monastery",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {U}, {R}, or {W}.",
+  "proxyshop": "Gold"
+ },
+ {
+  "name": "Opulent Palace",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {B}, {G}, or {U}.",
+  "proxyshop": "Gold"
+ },
+ {
+  "name": "Nomad Outpost",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {R}, {W}, or {B}.",
+  "proxyshop": "Gold"
+ },
+ {
+  "name": "Frontier Bivouac",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {G}, {U}, or {R}.",
+  "proxyshop": "Gold"
+ },
+ {
+  "name": "Prismatic Vista",
+  "type_line": "Land",
+  "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield, then shuffle.",
+  "proxyshop": "Gold"
+ },
+ {
+  "name": "Fabled Passage",
+  "type_line": "Land",
+  "oracle_text": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control four or more lands, untap that land.",
+  "proxyshop": "Gold"
+ },
+ {
+  "name": "Aether Hub",
+  "type_line": "Land",
+  "oracle_text": "When this land enters, you get {E} (an energy counter).\n{T}: Add {C}.\n{T}, Pay {E}: Add one mana of any color.",
+  "proxyshop": "Gold"
+ },
+ {
+  "name": "City of Brass",
+  "type_line": "Land",
+  "oracle_text": "Whenever this land becomes tapped, it deals 1 damage to you.\n{T}: Add one mana of any color.",
+  "proxyshop": "Gold"
+ },
+ {
+  "name": "Mana Confluence",
+  "type_line": "Land",
+  "oracle_text": "{T}, Pay 1 life: Add one mana of any color.",
+  "proxyshop": "Gold"
+ },
+ {
+  "name": "Ally Encampment",
+  "type_line": "Land",
+  "oracle_text": "{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast an Ally spell.\n{1}, {T}, Sacrifice this land: Return target Ally you control to its owner's hand.",
+  "proxyshop": "Gold"
+ },
+ {
+  "name": "Command Tower",
+  "type_line": "Land",
+  "oracle_text": "{T}: Add one mana of any color in your commander's color identity.",
+  "proxyshop": "Gold"
+ },
+ {
+  "name": "Thran Portal",
+  "type_line": "Land — Gate",
+  "oracle_text": "This land enters tapped unless you control two or fewer other lands.\nAs this land enters, choose a basic land type.\nThis land is the chosen type in addition to its other types.\nMana abilities of this land cost an additional 1 life to activate.",
+  "proxyshop": "Gold"
+ },
+ {
+  "name": "Krosan Verge",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Search your library for a Forest card and a Plains card, put them onto the battlefield tapped, then shuffle.",
+  "proxyshop": "GW"
+ },
+ {
+  "name": "Murmuring Bosk",
+  "type_line": "Land — Forest",
+  "oracle_text": "({T}: Add {G}.)\nAs this land enters, you may reveal a Treefolk card from your hand. If you don't, this land enters tapped.\n{T}: Add {W} or {B}. This land deals 1 damage to you.",
+  "proxyshop": "Gold"
+ },
+ {
+  "name": "Dryad Arbor",
+  "type_line": "Land Creature — Forest Dryad",
+  "oracle_text": "(This land isn't a spell, it's affected by summoning sickness, and it has \"{T}: Add {G}.\")",
+  "proxyshop": "G"
+ }
+]

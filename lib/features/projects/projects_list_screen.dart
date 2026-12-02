@@ -140,7 +140,7 @@ class ProjectsListScreen extends ConsumerWidget {
             AsyncData(:final value) => value,
             _ => null,
           };
-          final hiddenIds = <int>{if (basicsId != null) basicsId, if (framesId != null) framesId};
+          final hiddenIds = <int>{?basicsId, ?framesId};
           final projects = hiddenIds.isNotEmpty
               ? allProjects.where((p) => !hiddenIds.contains(p.id)).toList()
               : allProjects;
@@ -150,7 +150,7 @@ class ProjectsListScreen extends ConsumerWidget {
 
           return ListView.separated(
             itemCount: projects.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
+            separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (context, i) {
               final p = projects[i];
               return ListTile(

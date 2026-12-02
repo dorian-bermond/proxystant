@@ -5,6 +5,9 @@ class Projects extends Table {
   TextColumn get name => text()();
   DateTimeColumn get createdAt => dateTime()();
   TextColumn get frame => text().nullable()();
+  // JSON array of set codes, most preferred first. Version selection tries
+  // these sets in order before its usual ladder. null/empty = no preference.
+  TextColumn get setOrder => text().nullable()();
 }
 
 class ProjectSources extends Table {
@@ -47,6 +50,14 @@ class Cards extends Table {
   // cleared after a successful apply.
   TextColumn get importSetHint => text().nullable()();
   TextColumn get importCnHint => text().nullable()();
+  // Set hint from a local folder import ("Name (Artist) [Set].jpg"): a set
+  // name or a set code, matched against the discovered printings.
+  TextColumn get importSetNameHint => text().nullable()();
+  // Set by a local folder import on cards whose data was not fetched yet: the
+  // imported picture is already the preferred artwork, and the next Fetch
+  // Data selects the version matching it (artist + set hint), then clears it.
+  BoolColumn get localArtPending =>
+      boolean().withDefault(const Constant(false))();
 }
 
 class CardDiscoveredSets extends Table {
@@ -72,6 +83,9 @@ class CardDiscoveredPrintings extends Table {
   // Representative collector number and rarity for this set/lang combination.
   TextColumn get collectorNumber => text().nullable()();
   TextColumn get rarity => text().nullable()();
+  // Scryfall tags Universes Beyond printings with the "universesbeyond" promo
+  // type. null = discovered before the column existed (unknown).
+  BoolColumn get isUniversesBeyond => boolean().nullable()();
 
   @override
   List<String> get customConstraints => ['UNIQUE(card_id, set_code, lang)'];
@@ -126,8 +140,17 @@ class CardPrintData extends Table {
   TextColumn get loyalty => text().nullable()();
   TextColumn get colors => text().nullable()();        // JSON array e.g. '["W","U"]'
   TextColumn get colorIdentity => text().nullable()(); // JSON array
+  // Default colour identity of a land, worked out as Proxyshop colours its
+  // frame (see land_color_identity.dart); null for anything but a land. A
+  // JSON array, used in place of colorIdentity when a version is selected.
+  // Left out of the content hash: it follows from the English text, and
+  // keeping it out keeps the hashes of rows fetched before it existed.
+  TextColumn get landColorIdentity => text().nullable()();
   TextColumn get keywords => text().nullable()();      // JSON array
   TextColumn get layout => text().nullable()();
+  // null = Scryfall (the default); 'magicville' = read off a MagicVille card
+  // page, offered as an alternative reading for French and English.
+  TextColumn get source => text().nullable()();
 
   @override
   List<String> get customConstraints => ['UNIQUE(card_id, content_hash)'];

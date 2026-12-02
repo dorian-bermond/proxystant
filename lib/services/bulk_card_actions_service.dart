@@ -49,6 +49,34 @@ class BulkCardActionsService {
     return done;
   }
 
+  /// Selects for every card the first set of [setOrder] it was printed in.
+  /// With [onlyUnselected] (default), cards that already have a version keep
+  /// it. Cards printed in none of the sets are left alone. Returns the number
+  /// of cards whose version was set.
+  Future<int> preselectBySetOrder(
+    List<db.Card> cards, {
+    required List<String> setOrder,
+    bool onlyUnselected = true,
+    void Function(int done, int total)? onProgress,
+  }) async {
+    final targets = cards
+        .where((c) => !onlyUnselected || !_hasVersion(c))
+        .toList();
+
+    var done = 0;
+    var applied = 0;
+    onProgress?.call(done, targets.length);
+    for (final card in targets) {
+      final set = await versionSelection.selectBySetOrder(
+        cardId: card.id,
+        setOrder: setOrder,
+      );
+      if (set != null) applied++;
+      onProgress?.call(++done, targets.length);
+    }
+    return applied;
+  }
+
   /// Checks every card that isn't fully checked yet: picks the preferred (or
   /// first non-discarded) artwork and auto-selects a version when none is
   /// chosen. Cards without any artwork are skipped. Returns the number of

@@ -11,7 +11,12 @@ import '../../providers/providers.dart';
 import '../../data/db/daos.dart';
 import '../../data/db/app_database.dart' as db;
 
-enum _BulkAction { autoSelectVersions, checkAll, uncheckAll }
+enum _BulkAction {
+  autoSelectVersions,
+  preselectBySetOrder,
+  checkAll,
+  uncheckAll,
+}
 
 class CardsGridScreen extends ConsumerStatefulWidget {
   final int projectId;
@@ -123,6 +128,46 @@ class _CardsGridScreenState extends ConsumerState<CardsGridScreen> {
             ),
           );
           if (mounted) _snack('Versions selected for $done card(s).');
+
+        case _BulkAction.preselectBySetOrder:
+          final setOrder =
+              await database.projectsDao.getSetOrder(widget.projectId);
+          if (setOrder.isEmpty) {
+            _snack(
+              'No set order for this project yet — define one from the '
+              'project page.',
+            );
+            return;
+          }
+          final affected = cards.where((c) => !hasVersion(c)).length;
+          if (affected == 0) {
+            _snack('Every card in this view already has a version.');
+            return;
+          }
+          if (!mounted) return;
+          final ok = await _confirm(
+            title: 'Preselect by set order',
+            message:
+                'Pick a version for $affected card(s) from the first set of '
+                '${setOrder.map((s) => s.toUpperCase()).join(' › ')} each was '
+                'printed in? Cards with a version already chosen are skipped.',
+          );
+          if (!ok || !mounted) return;
+          final done = await runWithProgressDialog<int>(
+            context: context,
+            title: 'Preselecting versions…',
+            task: (report) => bulk.preselectBySetOrder(
+              cards,
+              setOrder: setOrder,
+              onProgress: report,
+            ),
+          );
+          if (mounted) {
+            _snack(
+              'Versions preselected for $done card(s)'
+              '${done < affected ? ', ${affected - done} not printed in those sets' : ''}.',
+            );
+          }
 
         case _BulkAction.checkAll:
           final candidateIds = cards
@@ -249,6 +294,14 @@ class _CardsGridScreenState extends ConsumerState<CardsGridScreen> {
                   leading: Icon(Icons.auto_fix_high_outlined),
                   title: Text('Auto-select versions'),
                   subtitle: Text('Cards with artwork, no version'),
+                ),
+              ),
+              PopupMenuItem(
+                value: _BulkAction.preselectBySetOrder,
+                child: ListTile(
+                  leading: Icon(Icons.low_priority),
+                  title: Text('Preselect by set order'),
+                  subtitle: Text('Cards without a version'),
                 ),
               ),
               PopupMenuItem(

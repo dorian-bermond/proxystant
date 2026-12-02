@@ -2,17 +2,23 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
+import '../core/fr_type_line.dart';
+import '../core/land_color_identity.dart';
 import '../core/normalize.dart';
 
 import '../data/db/app_database.dart' as db;
-import '../data/db/daos.dart' show PrintDataDao;
+import '../data/db/daos.dart' show GlobalSettingsDao, PrintDataDao;
 import '../data/models/provider_id.dart';
 import '../data/repositories/artwork_repository.dart';
 import '../services/artwork_source.dart';
 import '../services/image_store.dart';
+import '../services/magicville_card_parser.dart';
 import '../services/magicville_client.dart';
 import '../services/scryfall_client.dart';
+import '../services/smfcorp_client.dart';
+import '../services/smfcorp_parser.dart';
 import '../services/scryfall_artwork_source.dart';
 import '../services/set_icon_service.dart';
 import '../services/version_selection_service.dart';
@@ -101,6 +107,7 @@ class _PrintingMeta {
   final Set<String> artists = {};
   String? collectorNumber;
   String? rarity;
+  bool universesBeyond = false;       // any printing in this set+lang is UB
   Map<String, dynamic>? lastPrinting; // most recently seen printing for this set+lang
   int? printDataId;                   // FK to card_print_data, filled after upsert
   _PrintingMeta(this.setName, this.releasedAt);
@@ -110,6 +117,7 @@ class DownloadPipeline {
   final db.AppDatabase database;
   final ScryfallClient scryfall;
   final MagicVilleClient magicville;
+  final SmfCorpClient smfcorp;
   final ImageStore imageStore;
   final ArtworkRepository artworkRepo;
   final SetIconService setIconService;
@@ -119,6 +127,7 @@ class DownloadPipeline {
     required this.database,
     required this.scryfall,
     required this.magicville,
+    required this.smfcorp,
     required this.imageStore,
     required this.artworkRepo,
     required this.setIconService,
@@ -170,6 +179,214 @@ class DownloadPipeline {
     return refs;
   }
 
+  /// Finds [faceName] on SMF Corp, lands on the page of the card's selected
+  /// printing when the editions table knows it, and stores the French
+  /// (printed wording and flavor) and English readings as print-data rows.
+  Stream<_CardRunEvent> _readSmfCorp(
+    db.Card card,
+    String faceName,
+    List<Map<String, dynamic>> printings,
+  ) async* {
+    yield _CardRunEvent(message: 'Searching SMF Corp for "$faceName"…');
+    // SMF Corp is a French site: its pages are slugged and indexed by the
+    // French name, so that is queried first when Scryfall gave one, and the
+    // English name is the fallback.
+    final frenchNames = (await database.printDataDao.getForCard(card.id))
+        .where((pd) => pd.lang == 'fr' && pd.name != faceName)
+        .map((pd) => pd.name)
+        .toSet()
+        .toList();
+    final hits = frenchNames.isEmpty
+        ? await smfcorp.search(faceName)
+        : await smfcorp.search(
+            frenchNames.first,
+            alsoTry: [...frenchNames.skip(1), faceName],
+          );
+    if (hits.isEmpty) {
+      yield _CardRunEvent(
+        message: 'SMF Corp: no result (${smfcorp.lastSearchReport})',
+      );
+      return;
+    }
+
+    // The result list is relevance-ranked across every card, so pages whose
+    // slug is this card's name go first; each opened page is then checked by
+    // its English title, since the search also matches on rules text.
+    final ordered = SmfCorpClient.prioritise(hits, [faceName, ...frenchNames]);
+    SmfCorpCardText? page;
+    final tried = <String>[];
+    for (final hit in ordered.take(6)) {
+      final candidate = await smfcorp.fetchCardPage(hit.path);
+      final english = candidate?.englishName;
+      tried.add('${hit.path} → ${english == null ? '(no page)' : '"$english"'}');
+      if (candidate != null &&
+          english != null &&
+          SmfCorpClient.sameName(english, faceName)) {
+        page = candidate;
+        break;
+      }
+    }
+    if (page == null) {
+      yield _CardRunEvent(
+        message: 'SMF Corp: no page names this card among ${hits.length} '
+            'result(s); tried ${tried.join('; ')}. '
+            'Queries: ${smfcorp.lastSearchReport}',
+      );
+      return;
+    }
+
+    // Steer to the selected printing's own page when there is one.
+    final selectedNumber = card.selectedCollectorNumber;
+    final selectedSet = card.selectedSetCode;
+    if (selectedNumber != null && page.collectorNumber != selectedNumber) {
+      String? releasedAt;
+      for (final p in printings) {
+        if ((p['set'] as String?)?.toLowerCase() == selectedSet &&
+            (p['collector_number'] as String?) == selectedNumber) {
+          releasedAt = p['released_at'] as String?;
+          break;
+        }
+      }
+      final edition = SmfCorpClient.pickEdition(
+        page.editions,
+        collectorNumber: selectedNumber,
+        releasedAt: releasedAt,
+      );
+      if (edition != null && !edition.isCurrent) {
+        final other = await smfcorp.fetchCardPage(edition.path);
+        if (other != null) {
+          page = other;
+          yield _CardRunEvent(message: 'SMF Corp: using ${edition.setName} #${edition.collectorNumber}');
+        }
+      }
+    }
+
+    await database.printDataDao.deleteReadingsFrom(
+      card.id,
+      PrintDataDao.sourceSmfCorp,
+    );
+    var saved = 0;
+    Future<void> store({
+      required String lang,
+      required String? name,
+      required String? typeLine,
+      required String? text,
+      required String? flavor,
+    }) async {
+      if (name == null || name.isEmpty) return;
+      final hash = PrintDataDao.computeHash(
+        lang: lang,
+        name: name,
+        flavorName: null,
+        manaCost: null,
+        typeLine: typeLine,
+        oracleText: text,
+        flavorText: flavor,
+        power: null,
+        toughness: null,
+        loyalty: null,
+        colors: null,
+        colorIdentity: null,
+        keywords: null,
+        layout: card.layout,
+      );
+      await database.printDataDao.upsertGetId(
+        db.CardPrintDataCompanion.insert(
+          cardId: card.id,
+          contentHash: hash,
+          lang: lang,
+          name: name,
+          typeLine: Value(typeLine),
+          oracleText: Value(text),
+          flavorText: Value(flavor),
+          layout: Value(card.layout),
+          source: const Value(PrintDataDao.sourceSmfCorp),
+        ),
+      );
+      saved++;
+    }
+
+    await store(
+      lang: 'fr',
+      name: page.frenchName,
+      typeLine: page.frenchType,
+      text: page.frenchPrintedRules ?? page.frenchOracleRules,
+      flavor: page.frenchFlavor,
+    );
+    await store(
+      lang: 'en',
+      name: page.englishName,
+      typeLine: page.englishType,
+      text: page.englishRules,
+      flavor: page.englishFlavor,
+    );
+    yield _CardRunEvent(
+      message: 'Card text saved from SMF Corp ($saved language(s), ${page.path})',
+    );
+  }
+
+  /// Stores the French and English readings of a MagicVille card page as
+  /// print-data rows tagged with their source, replacing earlier ones. The
+  /// English name must match the face being fetched: the ref came from an
+  /// artwork page that named it, and a double-faced card's page names only
+  /// its front face, so the check keeps back faces honest. Returns how many
+  /// languages were saved.
+  Future<int> _storeMagicVilleReading(
+    db.Card card,
+    String faceName,
+    MagicVilleCardReading reading,
+  ) async {
+    final en = reading.en;
+    if (en == null ||
+        normalizeCardName(en.name) != normalizeCardName(faceName)) {
+      return 0;
+    }
+    await database.printDataDao.deleteReadingsFrom(
+      card.id,
+      PrintDataDao.sourceMagicVille,
+    );
+
+    var saved = 0;
+    for (final lang in const ['fr', 'en']) {
+      final face = reading.face(lang);
+      if (face == null) continue;
+      final hash = PrintDataDao.computeHash(
+        lang: lang,
+        name: face.name,
+        flavorName: null,
+        manaCost: reading.manaCost,
+        typeLine: face.typeLine,
+        oracleText: face.oracleText,
+        flavorText: null,
+        power: face.power,
+        toughness: face.toughness,
+        loyalty: face.loyalty,
+        colors: null,
+        colorIdentity: null,
+        keywords: null,
+        layout: card.layout,
+      );
+      await database.printDataDao.upsertGetId(
+        db.CardPrintDataCompanion.insert(
+          cardId: card.id,
+          contentHash: hash,
+          lang: lang,
+          name: face.name,
+          manaCost: Value(reading.manaCost),
+          typeLine: Value(face.typeLine),
+          oracleText: Value(face.oracleText),
+          power: Value(face.power),
+          toughness: Value(face.toughness),
+          loyalty: Value(face.loyalty),
+          layout: Value(card.layout),
+          source: const Value(PrintDataDao.sourceMagicVille),
+        ),
+      );
+      saved++;
+    }
+    return saved;
+  }
+
   String _addLangFilterToPrintsUri(String printsUri) {
     // Your requested injection:
     // replace "&unique=prints" with "+(lang:en+OR+lang:fr)&unique=prints"
@@ -187,6 +404,7 @@ class DownloadPipeline {
     int cardId,
     Map<String, dynamic> p, {
     int faceIndex = 0,
+    _LocalizedTypeLines? localizedTypeLines,
   }) async {
     final lang = (p['lang'] as String?)?.trim() ?? 'en';
 
@@ -210,9 +428,20 @@ class DownloadPipeline {
         ?? (p['type_line'] as String?)?.trim();
     final printedTypeLine = (face?['printed_type_line'] as String?)?.trim()
         ?? (p['printed_type_line'] as String?)?.trim();
-    final typeLine = (printedTypeLine != null && printedTypeLine.isNotEmpty)
+    // Scryfall stopped shipping printed_type_line for non-English printings
+    // around June 2025. Rather than fall back to English, borrow the line
+    // from another printing of this card in the same language that still has
+    // one, and failing that translate it (French only).
+    String? typeLine = (printedTypeLine != null && printedTypeLine.isNotEmpty)
         ? printedTypeLine
-        : rawTypeLine;
+        : null;
+    if (typeLine == null && rawTypeLine != null && lang != 'en') {
+      typeLine = localizedTypeLines?.lookup(lang, rawTypeLine);
+      if (typeLine == null && lang == 'fr') {
+        typeLine = translateTypeLineToFrench(rawTypeLine);
+      }
+    }
+    typeLine ??= rawTypeLine;
 
     // Oracle text: face-specific, with printed override.
     final rawOracleText = (face?['oracle_text'] as String?)?.trim()
@@ -250,6 +479,14 @@ class DownloadPipeline {
     final colorIdentity = colorIdentityRaw != null
         ? jsonEncode(colorIdentityRaw.cast<String>())
         : null;
+    // Read off the English (Oracle) text whatever the language fetched,
+    // since that is what the rules below are written for.
+    final landIdentity = landColorIdentity(
+      typeLine: rawTypeLine,
+      oracleText: rawOracleText,
+    );
+    final landColorIdentityJson =
+        landIdentity != null ? jsonEncode(landIdentity) : null;
     final keywords = keywordsRaw != null
         ? jsonEncode(keywordsRaw.cast<String>())
         : null;
@@ -287,6 +524,7 @@ class DownloadPipeline {
         loyalty: Value(loyalty),
         colors: Value(colors),
         colorIdentity: Value(colorIdentity),
+        landColorIdentity: Value(landColorIdentityJson),
         keywords: Value(keywords),
         layout: Value(layout),
       ),
@@ -306,13 +544,35 @@ class DownloadPipeline {
     bool isToken = false,
     int faceIndex = 0,
     List<ArtworkSource> fallbacks = const [],
+    bool skipMagicVille = false,
+    // false for cards whose artwork came from a local folder: MagicVille is
+    // still visited, but only until a page of this card gives its text; no
+    // image is downloaded and the Scryfall art fallback is skipped.
+    bool downloadArtworks = true,
   }) async* {
+    if (!downloadArtworks) {
+      yield const _CardRunEvent(
+        message: 'Artwork imported from a local folder — no artwork downloaded',
+      );
+    }
     String? seedRef;
     List<String> seedPageRefs = [];
+    // Name-search hits that were not used as the seed. They are real results
+    // for this name, so they join the queue after the seed page's editions.
+    List<String> searchRefs = [];
+    // Refs the seed step already fetched and rejected (another card's page);
+    // the download loop must not spend a second request on them.
+    final rejectedRefs = <String>{};
     // For tokens we get all illustrations at once — user sorts them out.
     Set<String>? tokenRefQueue;
 
-    if (isToken) {
+    if (skipMagicVille) {
+      // Nothing is seeded or queued: the loop below has no refs to visit and
+      // the run drops straight through to the Scryfall art fallback.
+      yield const _CardRunEvent(
+        message: 'MagicVille: not queried (unticked for this refresh)',
+      );
+    } else if (isToken) {
       final searchName = faceName
           .replaceFirst(RegExp(r'\s+Token$', caseSensitive: false), '')
           .trim();
@@ -345,11 +605,29 @@ class DownloadPipeline {
         yield const _CardRunEvent(message: 'Searching MagicVille by name…');
         final search = await magicville.searchRefsByName(faceName);
         yield _CardRunEvent(message: 'Name search: ${search.describe}');
+        searchRefs = search.refs;
 
+        // MagicVille's title search is a substring match, so "Mind Stone"
+        // also returns "The Mind Stone". Seeding from such a page would queue
+        // only that card's editions and lose every genuine hit, so a ref is
+        // accepted as seed only when its page names the face we want (pages
+        // without artwork carry no name and are accepted as before).
         for (final ref in search.refs) {
           final result = await magicville.tryFetchArtworkInfo(ref: ref);
           if (result == null) continue;
           final (artworks, pageRefs) = result;
+          final pageCardName = artworks.isEmpty
+              ? null
+              : artworks.first.pageCardName;
+          if (pageCardName != null &&
+              pageCardName.isNotEmpty &&
+              normalizeCardName(pageCardName) != normalizeCardName(faceName)) {
+            rejectedRefs.add(ref);
+            yield _CardRunEvent(
+              message: '$ref: page is "$pageCardName", expected "$faceName" — not a seed',
+            );
+            continue;
+          }
           seedRef = ref;
           seedPageRefs = pageRefs;
           yield _CardRunEvent(
@@ -358,8 +636,10 @@ class DownloadPipeline {
           break;
         }
         if (seedRef == null && search.refs.isNotEmpty) {
-          yield const _CardRunEvent(
-            message: 'None of the searched refs had an artwork page',
+          yield _CardRunEvent(
+            message: rejectedRefs.length == search.refs.length
+                ? 'Every searched ref belongs to another card'
+                : 'None of the searched refs had a usable artwork page',
           );
         }
       }
@@ -405,16 +685,22 @@ class DownloadPipeline {
     // Build the initial pending ref list.
     // • Token: explicit refs from the token search — expanded dynamically below.
     // • Name-only / collector-number: seed page's edition links + Scryfall refs.
-    final seenRefs = <String>{};
+    final seenRefs = <String>{...rejectedRefs};
     final pending = <String>[];
 
     void enqueue(String r) { if (seenRefs.add(r)) pending.add(r); }
 
-    if (tokenRefQueue != null) {
+    if (skipMagicVille) {
+      // Leave the queue empty.
+    } else if (tokenRefQueue != null) {
       tokenRefQueue.forEach(enqueue);
     } else if (seedFromNameOnly) {
       if (seedRef != null) enqueue(seedRef);
       seedPageRefs.forEach(enqueue);
+      // Remaining search hits: editions the seed page may not link, plus any
+      // look-alike the seed step never reached — the name check in the loop
+      // below drops those.
+      searchRefs.forEach(enqueue);
     } else {
       if (seedRef != null) enqueue(seedRef);
       seedPageRefs.forEach(enqueue);
@@ -442,6 +728,9 @@ class DownloadPipeline {
     final seenImids = <String>{};
     int tokenRefsMatched = 0;
     int tokenRefsMissed = 0;
+    // First MagicVille ref whose page names this very face: its card page
+    // carries the French and English card text.
+    String? textRef;
 
     // Index-based loop so newly discovered refs can be appended to [pending].
     for (int pi = 0; pi < pending.length; pi++) {
@@ -484,6 +773,9 @@ class DownloadPipeline {
           }
         }
 
+        textRef ??= ref;
+        // Without artwork downloads, this page was only needed for the text.
+        if (!downloadArtworks) break;
         yield _CardRunEvent(message: '$ref: ${mvList.length} artwork(s) found');
 
         for (final mv in mvList) {
@@ -562,10 +854,25 @@ class DownloadPipeline {
       );
     }
 
+    // MagicVille's card page is one more request per card and gives the
+    // French and English card text as a second reading next to Scryfall's.
+    if (textRef != null && !isToken) {
+      yield _CardRunEvent(message: 'Reading card text from $textRef…');
+      final reading = await magicville.tryFetchCard(ref: textRef);
+      final saved = reading == null
+          ? 0
+          : await _storeMagicVilleReading(card, faceName, reading);
+      yield _CardRunEvent(
+        message: saved == 0
+            ? 'No usable card text on $textRef'
+            : 'Card text saved from MagicVille ($saved language(s))',
+      );
+    }
+
     // Scryfall fallback — runs after MagicVille regardless of download count.
     // Only artworks whose artist is not already covered by a MagicVille artwork
     // are downloaded, so each distinct artistic variant is fetched at most once.
-    if (fallbacks.isNotEmpty) {
+    if (fallbacks.isNotEmpty && downloadArtworks) {
       for (final source in fallbacks) {
         final artworks = await source.tryFetch(
           faceName: faceName,
@@ -692,6 +999,8 @@ class DownloadPipeline {
     bool importTokens = false,
     bool useScryfallFallback = false,
     bool skipBasicLands = false,
+    bool queryMagicVille = true,
+    bool? querySmfCorp,
   }) async* {
     // --------------------------------------------------
     // 1) Scryfall lookup — by ID for tokens, fuzzy for regular cards
@@ -794,6 +1103,7 @@ class DownloadPipeline {
                 if (fa != null && fa.isNotEmpty) meta.artists.add(fa);
               }
             }
+            if (_isUniversesBeyond(p)) meta.universesBeyond = true;
             // Track collector number, rarity, and the raw printing object for
             // print_data extraction (last-seen per set+lang wins).
             if (collector != null && collector.isNotEmpty) {
@@ -850,13 +1160,22 @@ class DownloadPipeline {
       return;
     }
 
+    // Printed type lines seen in any printing, so printings that lack one
+    // (newer sets) can borrow it from an older printing of the same card.
+    final localizedTypeLines = _LocalizedTypeLines.collect(printings);
+
     // Upsert print data entries for each (set, lang) combination.
     for (final entry in printingData.entries) {
       final meta = entry.value;
       final p = meta.lastPrinting;
       if (p == null) continue;
       try {
-        meta.printDataId = await _upsertPrintDataForCard(card.id, p, faceIndex: 0);
+        meta.printDataId = await _upsertPrintDataForCard(
+          card.id,
+          p,
+          faceIndex: 0,
+          localizedTypeLines: localizedTypeLines,
+        );
       } catch (e) {
         yield _CardRunEvent(message: 'Print data upsert failed: $e');
       }
@@ -876,6 +1195,7 @@ class DownloadPipeline {
         printDataId: Value(meta.printDataId),
         collectorNumber: Value(meta.collectorNumber),
         rarity: Value(meta.rarity),
+        isUniversesBeyond: Value(meta.universesBeyond),
       );
     }).toList();
 
@@ -925,13 +1245,18 @@ class DownloadPipeline {
             for (int i = 0; i < faceNames.length; i++) {
               if (i == existingIndex) continue;
               final sibNorm = normalizeCardName(faceNames[i]);
-              final sib = await (database.select(database.cards)
+              // The same card may be in the project more than once (e.g. two
+              // arts imported from a folder): prefer a face not linked yet.
+              final sibs = await (database.select(database.cards)
                     ..where(
                       (c) =>
                           c.projectId.equals(projectId) &
                           c.normalizedName.equals(sibNorm),
-                    ))
-                  .getSingleOrNull();
+                    )
+                    ..orderBy([(c) => OrderingTerm(expression: c.id)]))
+                  .get();
+              final sib = sibs.firstWhereOrNull((s) => s.dfcSiblingId == null) ??
+                  sibs.firstOrNull;
               if (sib != null) {
                 await database.cardsDao.setSiblingId(
                   cardId: card.id,
@@ -960,20 +1285,18 @@ class DownloadPipeline {
           await database.cardsDao.setFaceIndex(card.id, 0);
           faceCards.add((card, faceNames[0], 0));
 
-          // Create a DB card for each remaining face (insertOrIgnore).
+          // Create a DB card for each remaining face. Each copy of a card
+          // present twice in the project gets its own face rows.
           for (int i = 1; i < faceNames.length; i++) {
             final faceName = faceNames[i];
-            await database.cardsDao.insertCardsBulk(
-              projectId,
-              [(faceName, normalizeCardName(faceName))],
-            );
-            final faceCard = await (database.select(database.cards)
-                  ..where(
-                    (c) =>
-                        c.projectId.equals(projectId) &
-                        c.normalizedName.equals(normalizeCardName(faceName)),
-                  ))
-                .getSingleOrNull();
+            final faceId = await database.into(database.cards).insert(
+                  db.CardsCompanion.insert(
+                    projectId: projectId,
+                    name: faceName,
+                    normalizedName: normalizeCardName(faceName),
+                  ),
+                );
+            final faceCard = await database.cardsDao.getById(faceId);
             if (faceCard != null) {
               faceCards.add((faceCard, faceName, i));
               await database.cardsDao.setFaceIndex(faceCard.id, i);
@@ -1034,6 +1357,7 @@ class DownloadPipeline {
             faceCard.id,
             lp,
             faceIndex: faceIndex,
+            localizedTypeLines: localizedTypeLines,
           );
         } catch (e) {
           yield _CardRunEvent(message: 'Print data upsert for face $faceIndex failed: $e');
@@ -1049,6 +1373,7 @@ class DownloadPipeline {
           printDataId: Value(facePrintDataId),
           collectorNumber: Value(meta.collectorNumber),
           rarity: Value(meta.rarity),
+          isUniversesBeyond: Value(meta.universesBeyond),
         ));
       }
       await database.cardDiscoveredSetsDao.replaceSetsForCard(faceCard.id, discoveredSets);
@@ -1088,11 +1413,23 @@ class DownloadPipeline {
     // --------------------------------------------------
     // 3) MagicVille download for each face card
     // --------------------------------------------------
+    // A card whose artwork came from a local folder already has the picture
+    // the user wants: its faces get their data and text, not more artworks.
+    // Run on its own, the back face of such a card counts too.
+    Future<bool> holdsLocalArt(int? cardId) async =>
+        cardId != null &&
+        (await database.artworksDao.getNonDiscardedArtworksForCard(cardId)).any(
+          (a) => a.sourceProviderId == SourceProviderId.localFolder.dbValue,
+        );
+    final hasLocalArt =
+        await holdsLocalArt(card.id) || await holdsLocalArt(card.dfcSiblingId);
+
     for (final (faceCard, faceName, faceIndex) in faceCards) {
       if (faceCards.length > 1) {
         yield _CardRunEvent(message: 'Downloading artworks for face: $faceName');
       }
       yield* _downloadMagicVilleArtworks(
+        downloadArtworks: !hasLocalArt,
         projectId: projectId,
         card: faceCard,
         faceName: faceName,
@@ -1102,7 +1439,31 @@ class DownloadPipeline {
         faceIndex: faceIndex,
         fallbacks: fallbacks,
         isToken: isToken,
+        skipMagicVille: !queryMagicVille,
       );
+
+      // SMF Corp does not depend on MagicVille, so it runs here rather than
+      // inside the artwork pass, which returns early when no MagicVille page
+      // is found. It costs two WebView page loads per card, so it is read
+      // only when Settings ask for it; a skip is logged so nobody has to
+      // guess why no SMF Corp line appears.
+      if (!isToken) {
+        final readSmfCorp = querySmfCorp ??
+            await GlobalSettingsDao(database).shouldReadSmfCorp();
+        if (!readSmfCorp) {
+          yield _CardRunEvent(
+            message: querySmfCorp == false
+                ? 'SMF Corp: not queried (unticked for this refresh)'
+                : 'SMF Corp: not read (enable it under Settings › Card text)',
+          );
+        } else if (!smfcorp.isSupported) {
+          yield const _CardRunEvent(
+            message: 'SMF Corp: no WebView available on this platform',
+          );
+        } else {
+          yield* _readSmfCorp(faceCard, faceName, printings);
+        }
+      }
 
       // Auto-select the single artwork if none was chosen yet; mark up to date.
       final fresh = await (database.select(database.cards)
@@ -1139,6 +1500,33 @@ class DownloadPipeline {
         }
       }
 
+      // A picture imported from a local folder is already the preferred
+      // artwork; now that the printings are known, select the version that
+      // matches it (its artist, and the set named in its file name).
+      if (fresh != null && fresh.localArtPending && !hintApplied) {
+        final preferredId = fresh.preferredArtworkId;
+        final localArt = preferredId == null
+            ? null
+            : await database.artworksDao.getById(preferredId);
+        if (localArt != null && !localArt.isDiscarded) {
+          await versionSelection.autoSelectVersionForArtwork(
+            cardId: faceCard.id,
+            artwork: localArt,
+            setHint: fresh.importSetNameHint,
+          );
+          final setHint = fresh.importSetNameHint;
+          yield _CardRunEvent(
+            message: setHint == null
+                ? 'Selected version for the imported picture'
+                    ' (${localArt.artist})'
+                : 'Selected version for the imported picture'
+                    ' (${localArt.artist}, [$setHint])',
+          );
+        }
+        await database.cardsDao.setLocalArtPending(faceCard.id, pending: false);
+        hintApplied = true;
+      }
+
       // The auto-preferred artwork must drive the version the same way a manual
       // "set preferred" does — unless an import hint already picked one.
       if (autoPreferred &&
@@ -1155,7 +1543,9 @@ class DownloadPipeline {
         );
       }
 
-      if (arts.isNotEmpty) {
+      // A face skipped for its local-folder artwork (the back of an imported
+      // double-faced card) has nothing more to fetch either.
+      if (arts.isNotEmpty || hasLocalArt) {
         await database.cardsDao.setUpToDate(faceCard.id, true);
       }
     }
@@ -1267,6 +1657,8 @@ class DownloadPipeline {
     required int cardId,
     DownloadRunLog? log,
     bool useScryfallFallback = false,
+    bool queryMagicVille = true,
+    bool? querySmfCorp,
   }) async* {
     final providerId = SourceProviderId.scryfallMagicville.dbValue;
 
@@ -1302,6 +1694,8 @@ class DownloadPipeline {
       card: card,
       providerId: providerId,
       useScryfallFallback: useScryfallFallback,
+      queryMagicVille: queryMagicVille,
+      querySmfCorp: querySmfCorp,
     )) {
       discovered += ev.discoveredDelta;
       downloaded += ev.downloadedDelta;
@@ -1335,6 +1729,8 @@ class DownloadPipeline {
     required int cardId,
     DownloadRunLog? log,
     bool useScryfallFallback = false,
+    bool queryMagicVille = true,
+    bool? querySmfCorp,
   }) async* {
     final providerId = SourceProviderId.scryfallMagicville.dbValue;
 
@@ -1371,6 +1767,8 @@ class DownloadPipeline {
       providerId: providerId,
       seedFromNameOnly: true,
       useScryfallFallback: useScryfallFallback,
+      queryMagicVille: queryMagicVille,
+      querySmfCorp: querySmfCorp,
     )) {
       discovered += ev.discoveredDelta;
       downloaded += ev.downloadedDelta;
@@ -1641,4 +2039,41 @@ class DownloadPipeline {
         beforeDash.split(' ').where((w) => mainTypes.contains(w)).toList();
     return types.isEmpty ? null : types.join(' ');
   }
+}
+
+/// Scryfall marks every Universes Beyond printing (Final Fantasy, Lord of the
+/// Rings, Doctor Who, the Secret Lair crossovers…) with this promo type.
+bool _isUniversesBeyond(Map<String, dynamic> printing) {
+  final promoTypes = printing['promo_types'] as List<dynamic>?;
+  return promoTypes?.any((t) => t == 'universesbeyond') ?? false;
+}
+
+/// Printed (localized) type lines keyed by language and English type line,
+/// gathered from every printing of one card. A printing whose own
+/// `printed_type_line` is missing can take the line of a sibling printing
+/// with the same English type line, which guarantees the borrowed text
+/// describes the same types.
+class _LocalizedTypeLines {
+  final Map<String, Map<String, String>> _byLang = {};
+
+  _LocalizedTypeLines.collect(Iterable<Map<String, dynamic>> printings) {
+    for (final p in printings) {
+      final lang = (p['lang'] as String?)?.trim();
+      if (lang == null || lang.isEmpty || lang == 'en') continue;
+      final faces = p['card_faces'] as List<dynamic>?;
+      final sources = (faces != null && faces.isNotEmpty)
+          ? [p, ...faces.cast<Map<String, dynamic>>()]
+          : [p];
+      for (final src in sources) {
+        final english = (src['type_line'] as String?)?.trim();
+        final printed = (src['printed_type_line'] as String?)?.trim();
+        if (english == null || english.isEmpty) continue;
+        if (printed == null || printed.isEmpty || printed == english) continue;
+        _byLang.putIfAbsent(lang, () => {}).putIfAbsent(english, () => printed);
+      }
+    }
+  }
+
+  String? lookup(String lang, String englishTypeLine) =>
+      _byLang[lang]?[englishTypeLine];
 }

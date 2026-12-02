@@ -1,12 +1,22 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' hide Column;
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path/path.dart' as p;
 import '../../core/normalize.dart';
 import '../../data/db/app_database.dart';
 import '../../providers/providers.dart';
 import '../../data/models/provider_id.dart';
 import '../../services/deck_text_parser.dart';
+import '../../services/local_folder_import_service.dart';
+
+/// Picking a folder and reading its files needs a real file system path,
+/// which the mobile pickers do not give.
+bool get _canImportFolder =>
+    Platform.isWindows || Platform.isMacOS || Platform.isLinux;
 
 class CreateProjectScreen extends ConsumerStatefulWidget {
   final int? projectId;
@@ -34,6 +44,13 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
   bool _fetchingUrl = false;
   String? _fetchError;
   String? _importedDeckName;
+
+  // Local folder import: pictures named "Card (Artist) [Set].ext".
+  String? _folderPath;
+  List<LocalArtFile> _folderFiles = const [];
+  bool _scanningFolder = false;
+  String? _folderError;
+  String? _progressLabel;
 
   @override
   void dispose() {
@@ -158,6 +175,9 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
                 ],
               ),
             ],
+
+            // ── Local folder import ───────────────────────────────────────
+            if (_canImportFolder) ..._folderSection(context),
 
             // ── Manual input ──────────────────────────────────────────────
             const SizedBox(height: 20),
@@ -286,7 +306,8 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
               icon: const Icon(Icons.check),
               label: Text(
                 _creating
-                    ? (widget.isEditing ? 'Saving…' : 'Creating…')
+                    ? (_progressLabel ??
+                        (widget.isEditing ? 'Saving…' : 'Creating…'))
                     : (widget.isEditing
                           ? (_importTokensOnly
                               ? 'Import tokens'
@@ -322,6 +343,8 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
     }
 
     final router = GoRouter.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    LocalFolderImportResult? folderResult;
 
     setState(() {
       _creating = true;
@@ -333,11 +356,11 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
       late final int id;
 
       if (existingProjectId == null) {
-        if (entries.isEmpty) {
+        if (entries.isEmpty && _folderFiles.isEmpty) {
           setState(() {
             _error = _deckMode
-                ? 'Please paste at least one valid deck line like "4 Lightning Bolt".'
-                : 'Please paste at least one card name.';
+                ? 'Please paste at least one valid deck line like "4 Lightning Bolt", or choose a folder.'
+                : 'Please paste at least one card name, or choose a folder.';
           });
           return;
         }
@@ -351,16 +374,32 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
         await storage.projectImagesDir(id);
         await storage.projectThumbsDir(id);
 
+        final folderNames = LocalFolderImportService.cardNames(_folderFiles);
         if (_importTokensOnly) {
-          await ref
-              .read(downloadPipelineProvider)
-              .importTokensFromCardNames(id, cardNames);
+          if (cardNames.isNotEmpty) {
+            await ref
+                .read(downloadPipelineProvider)
+                .importTokensFromCardNames(id, cardNames);
+          }
         } else {
           await cardRepo.insertCardsFromEntries(id, entries);
+        }
+        final folderPlan = folderNames.isEmpty
+            ? null
+            : await ref
+                .read(localFolderImportServiceProvider)
+                .assignCards(id, _folderFiles);
+        if (!_importTokensOnly || folderNames.isNotEmpty) {
+          // Basics first: the folder's pictures, imported next, then win
+          // over a basic land's copied preferred artwork.
           final globalDao = ref.read(globalSettingsDaoProvider);
-          await globalDao.copyBasicsToProject(id, cardNames);
+          await globalDao.copyBasicsToProject(id, [
+            if (!_importTokensOnly) ...cardNames,
+            ...folderNames,
+          ]);
           await globalDao.applyGlobalFramesToProject(id);
         }
+        folderResult = await _importFolder(id, plan: folderPlan);
       } else {
         id = existingProjectId;
 
@@ -385,6 +424,14 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
             }
           }
         }
+
+        folderResult = await _importFolder(id);
+      }
+
+      if (folderResult != null) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(_folderSummary(folderResult))),
+        );
       }
 
       if (!mounted) return;
@@ -392,8 +439,161 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
     } catch (e) {
       setState(() => _error = 'Failed: $e');
     } finally {
-      if (mounted) setState(() => _creating = false);
+      if (mounted) {
+        setState(() {
+          _creating = false;
+          _progressLabel = null;
+        });
+      }
     }
+  }
+
+  List<Widget> _folderSection(BuildContext context) {
+    final theme = Theme.of(context);
+    final busy = _scanningFolder || _creating;
+    final nameCount = LocalFolderImportService.cardNames(_folderFiles).length;
+    final repeats = _folderFiles.length - nameCount;
+    return [
+      const SizedBox(height: 20),
+      Text(
+        'Import from folder',
+        style: theme.textTheme.titleSmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        'Pictures named "Card name (Artist) [Set name].jpg" (the [Set name] '
+        'part is optional). Each picture becomes a card with that picture '
+        'selected — a card pictured twice gives two cards — and Fetch Data '
+        'then picks the matching version. Cards whose data is already '
+        'fetched get their version selected right away.',
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+      const SizedBox(height: 8),
+      Row(
+        children: [
+          FilledButton.tonalIcon(
+            onPressed: busy ? null : _pickFolder,
+            icon: _scanningFolder
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.folder_open_outlined),
+            label: const Text('Choose folder…'),
+          ),
+          if (_folderPath != null) ...[
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: 'Clear folder',
+              onPressed: busy
+                  ? null
+                  : () => setState(() {
+                        _folderPath = null;
+                        _folderFiles = const [];
+                        _folderError = null;
+                      }),
+              icon: const Icon(Icons.close),
+            ),
+          ],
+        ],
+      ),
+      if (_folderError != null) ...[
+        const SizedBox(height: 6),
+        Text(
+          _folderError!,
+          style: TextStyle(color: theme.colorScheme.error, fontSize: 13),
+        ),
+      ],
+      if (_folderPath != null && _folderFiles.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Icon(
+              Icons.check_circle_outline,
+              size: 16,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                '${_folderFiles.length} picture(s) in '
+                '"${p.basename(_folderPath!)}"'
+                '${repeats > 0 ? ' — $repeats card(s) present more than once, '
+                    'one card per picture' : ''}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    ];
+  }
+
+  Future<void> _pickFolder() async {
+    final dir = await getDirectoryPath(initialDirectory: _folderPath);
+    if (dir == null || !mounted) return;
+    setState(() {
+      _scanningFolder = true;
+      _folderError = null;
+    });
+    try {
+      final files = await LocalFolderImportService.scanFolder(dir);
+      if (!mounted) return;
+      setState(() {
+        _folderPath = dir;
+        _folderFiles = files;
+        if (files.isEmpty) {
+          _folderError = 'No .jpg, .png or .webp picture found in this folder.';
+        } else if (!widget.isEditing && _nameCtrl.text.trim().isEmpty) {
+          _nameCtrl.text = p.basename(dir);
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _folderError = 'Could not read the folder: $e');
+    } finally {
+      if (mounted) setState(() => _scanningFolder = false);
+    }
+  }
+
+  /// Imports the folder's pictures into [projectId], one card each, adding
+  /// the cards the project lacks — unless [plan] already paired them (see
+  /// [LocalFolderImportService.assignCards]). Returns null when no folder
+  /// was chosen.
+  Future<LocalFolderImportResult?> _importFolder(
+    int projectId, {
+    ({List<LocalArtAssignment> assignments, int cardsAdded})? plan,
+  }) async {
+    final files = _folderFiles;
+    if (files.isEmpty) return null;
+    final service = ref.read(localFolderImportServiceProvider);
+    plan ??= await service.assignCards(projectId, files);
+    return service.importPictures(
+      projectId,
+      plan.assignments,
+      cardsAdded: plan.cardsAdded,
+      onProgress: (done, total) {
+        if (mounted) {
+          setState(() => _progressLabel = 'Importing pictures $done/$total…');
+        }
+      },
+    );
+  }
+
+  String _folderSummary(LocalFolderImportResult r) {
+    return [
+      '${r.picturesImported} picture(s) imported',
+      if (r.selectedNow > 0) '${r.selectedNow} version(s) selected',
+      if (r.flagged > 0) '${r.flagged} card(s) waiting for Fetch Data',
+      if (r.skipped.isNotEmpty) '${r.skipped.length} skipped',
+    ].join(' · ');
   }
 
   Future<void> _fetchFromUrl() async {

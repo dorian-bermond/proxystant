@@ -32,7 +32,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 21;
+  int get schemaVersion => 26;
 
   Future<void> _createCustomTables() async {
     await customStatement('''
@@ -312,6 +312,48 @@ class AppDatabase extends _$AppDatabase {
             'UPDATE cards SET face_index = 1'
             ' WHERE dfc_sibling_id IS NOT NULL AND face_index IS NULL'
             ' AND id > dfc_sibling_id',
+          );
+        } catch (_) {}
+      }
+      if (from < 22) {
+        try {
+          await customStatement(
+            'ALTER TABLE card_discovered_printings'
+            ' ADD COLUMN is_universes_beyond INTEGER',
+          );
+        } catch (_) {}
+      }
+      if (from < 23) {
+        try {
+          await customStatement(
+            'ALTER TABLE projects ADD COLUMN set_order TEXT',
+          );
+        } catch (_) {}
+      }
+      if (from < 24) {
+        try {
+          await customStatement(
+            'ALTER TABLE card_print_data ADD COLUMN source TEXT',
+          );
+        } catch (_) {}
+      }
+      if (from < 25) {
+        try {
+          await customStatement(
+            'ALTER TABLE cards ADD COLUMN import_set_name_hint TEXT',
+          );
+        } catch (_) {}
+        try {
+          await customStatement(
+            'ALTER TABLE cards ADD COLUMN local_art_pending INTEGER'
+            ' NOT NULL DEFAULT 0',
+          );
+        } catch (_) {}
+      }
+      if (from < 26) {
+        try {
+          await customStatement(
+            'ALTER TABLE card_print_data ADD COLUMN land_color_identity TEXT',
           );
         } catch (_) {}
       }
